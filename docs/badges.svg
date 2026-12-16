@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="554" height="32" viewBox="0 0 554 32" role="img" aria-labelledby="title">
+  <title id="title">Android 10+ · 手动模式离线可用 · Excel XLSX · AI 可选 · MIT 开源</title>
+  <g font-family="system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle">
+    <rect width="119" height="32" rx="16" fill="#202125"/>
+    <text x="59.5" y="21" fill="#fff">Android 10+</text>
+    <rect x="127" width="113" height="32" rx="16" fill="#ffebdc"/>
+    <text x="183.5" y="21" fill="#953d0e">离线录入</text>
+    <rect x="248" width="106" height="32" rx="16" fill="#e0f2eb"/>
+    <text x="301" y="21" fill="#145c46">Excel XLSX</text>
+    <rect x="362" width="87" height="32" rx="16" fill="#eeeef2"/>
+    <text x="405.5" y="21" fill="#373841">AI 可选</text>
+    <rect x="457" width="97" height="32" rx="16" fill="#eeeef2"/>
+    <text x="505.5" y="21" fill="#373841">MIT 开源</text>
+  </g>
+</svg>
