@@ -1,0 +1,17 @@
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/test.py
+!/AndroidManifest.xml
+!/Main.java
+!/build.ps1
+!/assets/
+!/res/
+!/docs/
+!/.github/
+**/*.keystore
+**/*.p12
+**/*.jks
+**/.env*
+**/*.apk

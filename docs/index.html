@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>扫货册 ShelfKit — 录一排货，做一张价格表</title>
+<meta name="description" content="Android 开源扫货工具。拍照或导入视频，识别商品款式和颜色，填拿货价，导出带图 Excel。">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="camera.css">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:34px}
+body{margin:0;color:#151618;background:#fff;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;--gray:#686c73;--orange:#ee5218;--paper:#f5f5f3;--line:#e9e9e6}
+a,button{font:inherit;color:inherit;text-decoration:none;cursor:pointer;border:none;background:none;padding:0;-webkit-tap-highlight-color:transparent;transition:transform .42s cubic-bezier(.22,1.16,.36,1),box-shadow .34s}
+button:active,a:active{transform:scale(.95)}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #fc8234;outline-offset:4px}
+header,footer,.wrap{margin:auto;width:min(1120px,90%)}
+header,footer,nav,.actions,.pill,.brand,.row,.demohead{display:flex;align-items:center}
+header,footer,.demohead{justify-content:space-between}
+header{height:90px}
+.brand{font-size:23px;font-weight:760;letter-spacing:-1px;gap:5px}
+.brand:after{content:'';margin-top:12px;width:7px;height:7px;border-radius:100%;background:var(--orange)}
+nav{gap:30px;font-size:15px;font-weight:540}
+nav>a:hover,footer a:hover{color:var(--orange)}
+.pill{border-radius:999px;gap:10px;justify-content:center;background:var(--paper);padding:0 26px;height:58px;font-weight:600;box-shadow:inset 0 0 0 1px #1617190b}
+.pill svg{width:21px;height:21px}
+.ink{background:linear-gradient(#26272a,#111214);color:white;box-shadow:0 6px 14px #15161919}
+.pill:hover{transform:translateY(-3px);box-shadow:0 8px 24px #191a1c18}
+nav .pill{height:44px;padding:0 18px}
+#start{display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:clamp(670px,calc(100svh - 90px),960px);padding:2vh 16px 9vh;text-align:center}
+#cameraArt{--u:clamp(2.4px,.36vh,4.4px);margin:0 auto 24px}
+#cameraArt:hover .shell{filter:brightness(1.018)}
+.shell{transition:transform .8s cubic-bezier(.22,1.16,.36,1)}
+#cameraArt:active .shell{transform:rotate(1deg) scale(.94)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(46px,6.1vw,86px);line-height:1.16;letter-spacing:-.065em}
+h1 span{color:var(--gray)}
+#start p{font-size:clamp(16px,1.55vw,21px);color:var(--gray);margin:23px auto 34px;text-wrap:balance}
+.actions{gap:12px;justify-content:center}
+#start small{margin-top:20px;font-size:13px;color:var(--gray)}
+#demo{background:var(--paper);border-radius:46px;display:grid;grid-template-columns:.9fr 1.2fr;align-items:center;gap:6%;padding:7% 6%}
+h2{font-size:clamp(33px,3.6vw,54px);letter-spacing:-.055em;line-height:1.22}
+.copy p{color:var(--gray);margin:18px 0 28px;max-width:20em}
+.copy a{font-weight:600;border-bottom:2px solid var(--orange);padding-bottom:6px}
+.sheet{background:white;border-radius:32px;box-shadow:0 24px 54px #2e291410,0 2px 10px #00000005;padding:24px;min-width:0}
+.demohead{margin-bottom:20px;gap:8px}
+h3{font-size:20px}
+.sheet button{font-size:14px;height:42px;padding:0 17px}
+.row{display:grid;grid-template-columns:22% 27% 30% 21%;text-align:center;font-size:15px;height:103px;border-bottom:1px solid var(--line)}
+.row:last-child{border:none}
+.row img{max-width:100%;width:78px;margin:auto}
+.head{height:44px;border-radius:16px;background:var(--paper);border:none;font-size:14px}
+.row input{min-width:0;width:92%;margin:auto;text-align:center;padding:14px 0;border-radius:15px;border:0;background:#fff2da;color:#91400a;font:600 17px system-ui}
+.row input::placeholder{color:#99521a;font-weight:450;font-size:14px}
+.sheet small{display:block;font-size:12px;color:var(--gray);margin-top:10px}
+#help{max-width:790px;padding:115px 0}
+#help h2{margin-bottom:36px}
+details{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;font-weight:600;padding:23px 0;font-size:19px;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';font:26px Arial;transition:transform .35s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--gray);padding:0 22px 24px 0;line-height:1.9}
+details a{text-decoration:underline}
+footer{border-top:1px solid var(--line);padding:28px 0 46px;font-size:14px;color:var(--gray)}
+footer .brand{color:#151618;font-size:18px}
+footer nav{font-size:14px}
+@media(max-width:800px){
+header{height:72px}nav{gap:16px;font-size:14px}#demo{grid-template-columns:1fr;padding:41px 20px 23px;gap:34px;border-radius:32px}
+.copy{padding:0 8px}.copy p{margin:14px 0 19px}
+#start{min-height:calc(100svh - 72px);padding:25px 12px 70px}
+#start h1{font-size:clamp(42px,12vw,64px)}
+#start h1 span{display:block}
+#start p{max-width:19em;margin:19px 0 27px}
+#cameraArt{--u:clamp(2px,.32svh,3.2px);margin-bottom:24px}
+#help{padding:75px 6px}
+nav .pill{padding:0 13px;height:40px}.actions .pill{height:54px;padding:0 20px;font-size:15px}
+.sheet{padding:18px 12px;border-radius:23px}.row{height:88px;font-size:14px}.head{height:42px;font-size:13px}
+footer nav{gap:12px}summary{font-size:17px}
+}
+@media(max-width:440px){header nav>a:first-child{display:none}.brand{font-size:20px}.wrap{width:94%}#demo{padding-inline:12px}h3{font-size:17px}.actions .pill{padding:0 16px}.actions{gap:8px}footer nav{font-size:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+</style>
+<header><a class="brand" href="#start">扫货册</a><nav><a href="#demo">试填价格</a><a href="#help">常见问题</a><a class="pill" href="https://github.com/rfdiosuao/ShelfKit"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1a11 11 0 0 0-3.48 21.44c.55.1.75-.23.75-.52V19.8c-3.06.66-3.7-1.3-3.7-1.3-.5-1.27-1.22-1.61-1.22-1.61-1-.69.08-.67.08-.67 1.1.08 1.68 1.13 1.68 1.13.98 1.68 2.57 1.19 3.2.91.1-.71.38-1.19.7-1.47-2.44-.28-5.01-1.22-5.01-5.44 0-1.2.43-2.19 1.13-2.96-.11-.28-.49-1.39.11-2.9 0 0 .92-.3 3.03 1.13a10.7 10.7 0 0 1 5.5 0c2.1-1.42 3.02-1.13 3.02-1.13.6 1.51.22 2.62.11 2.9.71.77 1.13 1.76 1.13 2.96 0 4.23-2.58 5.16-5.03 5.43.4.34.75 1.01.75 2.04v3.09c0 .3.2.63.76.52A11 11 0 0 0 12 1Z"/></svg>GitHub</a></nav></header>
+<main>
+<section id="start">
+<a href="#demo" id="cameraArt" aria-label="试填一张商品价格表"><span class="bob"><span class="shell"><span class="lens"><span class="glass"></span></span></span></span></a>
+<h1>录一排货，<span>做一张表。</span></h1>
+<p>导入货架视频，AI 识别款式和颜色。填好拿货价，导出带图 Excel。</p>
+<div class="actions"><a class="pill ink" href="https://github.com/rfdiosuao/ShelfKit/releases/latest/download/ShelfKit.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载安卓版</a><a class="pill" href="#demo">试填价格表</a></div>
+<small>v1.6.0　·　Android 10+　·　MIT 开源</small>
+</section>
+<section id="demo" class="wrap">
+<div class="copy"><h2>一款一行，<br>对着图填价。</h2><p>试着在浅黄色格子里填上拿货价。下载表格，图片和价格就能一起发给同事。</p><a href="https://github.com/rfdiosuao/ShelfKit/releases/tag/v1.6.0">查看版本说明</a></div>
+<form class="sheet"><div class="demohead"><h3>商品价格表</h3><button type="submit" class="pill ink">导出 Excel</button></div>
+<div class="row head"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div>
+<div id="rows"></div><small id="msg" role="status">示例商品 · 价格单位为元，仅在当前页面处理。</small></form>
+</section>
+<section class="wrap" id="help"><h2>常见问题</h2>
+<details><summary>不用 AI，能直接用吗？</summary><p>可以。导入照片或视频，手动框选商品，填入款式、颜色和价格，就能导出 Excel。自动识别需要自行配置兼容的视觉模型接口，服务商可能收费。<a href="https://github.com/rfdiosuao/ShelfKit#可选的-ai-功能">查看配置说明</a></p></details>
+<details><summary>怎么拍，识别更清楚？</summary><p>正对货架，每次拍一排，建议每段 10 到 20 秒。移动慢一点，让商品完整入镜。每段最多抽取 12 帧，识别后可以改正款式、颜色，删掉重复款。</p></details>
+<details><summary>照片和价格会传到哪里？</summary><p>商品记录保存在手机本地。开启 AI 识别或白底图功能时，相应照片、视频抽帧或裁图会发给你设置的服务商。换手机或卸载前，请在商品库导出全部数据。</p></details>
+<details><summary>导出的表格还能改吗？</summary><p>可以。拿货价是可编辑的数字，款式和颜色是可编辑的文字，图片嵌在表格里。需要保留实拍图、白底图和备注时，请使用商品库里的「导出全部」。</p></details>
+</section></main>
+<footer><a class="brand" href="#start">扫货册</a><nav><a href="https://github.com/rfdiosuao/ShelfKit/issues">反馈问题</a><a href="https://github.com/rfdiosuao/ShelfKit/blob/main/LICENSE">MIT License</a><a href="#start">回到顶部</a></nav></footer>
+<script src="demo.js"></script></html>

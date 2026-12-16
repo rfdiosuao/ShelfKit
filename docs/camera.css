@@ -1,0 +1,18 @@
+#cameraArt{--u:clamp(1.35px,.33vh,3px);font-size:var(--u);position:relative;width:100em;height:85em;min-height:0;display:block;background:none;margin:0 auto clamp(18px,4vh,48px);padding:0;perspective:370px}
+#cameraArt:active{opacity:1}
+#cameraArt:before{content:'';position:absolute;bottom:0;left:15%;width:70%;height:9%;background:radial-gradient(closest-side,#26231830,transparent)}
+.shell{position:absolute;top:13%;left:15%;width:70%;height:62%;border-radius:28% / 36%;background:radial-gradient(ellipse at 40% 0%,white 5%,#f8f8f6 42%,#ebeae6 70%,#cecdc8);box-shadow:inset 1em 1em 2em #fff,inset -1em -2em 3em #b0afa933,0 1em 1.4em #28241916,0 5em 9em #3b372916,0 0 0 .27em #24231509;transform:rotate(-7deg);transform-style:preserve-3d}
+.shell:before{content:'';position:absolute;top:-2.3em;left:14em;width:12em;height:3.2em;border-radius:3em 3em 0 0;background:linear-gradient(90deg,#bf3407,#ff773b 25%,#ff6225 62%,#c33e0b);box-shadow:inset 0 .45em .45em #ffffff66}
+.shell:after{content:'';position:absolute;right:10.5em;top:9em;width:5.2em;height:5.2em;border-radius:50%;background:radial-gradient(circle at 40% 34%,#ffa363,#f9500b 50%,#b1370d);box-shadow:0 0 0 .9em #e6e5e2,0 1em 1em white}
+.lens,.lens:before,.lens:after,.glass,.glass:after{border-radius:50%;position:absolute;display:block;content:''}
+.lens{width:39em;height:39em;top:6.5em;left:15.5em;background:linear-gradient(144deg,#bab9b4,white 26%,#efefec 38%,#b3b2ae 76%,white);box-shadow:0 2em 3em #2422193b,0 .4em .5em #24221933,inset 0 0 0 .4em #ffffffba}
+.lens:before{inset:2.3em;background:radial-gradient(circle at 40% 12%,#49494b,#111214 60%,#29292c);box-shadow:inset 0 0 0 .65em #0c0d10,0 0 0 .5em #ababab}
+.lens:after{inset:5em;border:.45em solid #ffffff1a;box-shadow:inset 0 0 2.6em #000}
+.glass{inset:8em;background:radial-gradient(ellipse at 68% 80%,#53596c 0%,#252837 20%,#08090d 50%,#17171a 68%,#303033);box-shadow:0 0 0 1em #09090a,0 0 0 1.3em #48494b}
+.glass:after{background:radial-gradient(ellipse at 36% 15%,#ffffffe8,#fff2 55%,transparent 70%);width:60%;height:30%;top:6%;left:5%;transform:rotate(-31deg)}
+
+#cameraArt:before{animation:shadow 5s ease-in-out infinite}
+.bob{display:block;position:absolute;inset:0;animation:bob 5s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3em)}}
+@keyframes shadow{50%{transform:scale(.84);opacity:.6}}
+
