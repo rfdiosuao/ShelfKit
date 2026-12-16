@@ -1,302 +1,175 @@
-<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-:root{--blue:#161719;--line:#dedfe4;--grey:#626571;--bg:#f7f7f8}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:auto;max-width:840px;font:15px "Helvetica Neue",Arial,sans-serif;color:#15161a;background:white;font-variant-numeric:tabular-nums}
-button,input{font:inherit;color:inherit;background:white;border:none;min-width:0;border-radius:0}
-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer;padding:0 10px}
-button:active,article:active{opacity:.65}
-svg{width:21px;height:21px;flex:none}
-.row,header,nav,.top,.tools,.search{display:flex;align-items:center}
-header,main,nav{padding:0 18px}
-header{height:72px;gap:9px}
-h1,h2,p{margin:0}
-h1{font-size:24px;letter-spacing:-1px}
-header>svg{background:var(--blue);color:white;width:34px;height:34px;padding:5px}
-#mode{margin-left:auto;color:var(--blue);font-size:13px;padding:0}
-.tools{border-block:1px solid var(--line);gap:10px;padding:12px 0}
-.search{flex:1;min-width:0;background:var(--bg);padding:0 12px;gap:9px;color:var(--grey)}
-.search input{background:none;width:100%;height:44px;outline:none;color:#111;font-size:15px}
-.search:focus-within{outline:1px solid var(--blue)}
-.tools button{border:1px solid var(--line)}
-#tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:16px}
-#tabs button{background:transparent;padding:0;font-weight:500;color:var(--grey);height:56px;border-bottom:3px solid transparent;margin-bottom:-1px}
-#tabs strong{font-size:18px}
-#tabs .active{color:var(--blue);border-color:var(--blue);font-weight:bold}
-#tabs #layout{margin-left:auto;min-width:36px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(43%,190px),1fr));gap:18px 12px;padding-bottom:110px}
-article{position:relative;cursor:pointer;min-width:0}
-article img,#preview{object-fit:contain;background:var(--bg);width:100%;height:clamp(135px,43vw,230px);padding:16px;display:block}
-article small,article b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-article b{margin:9px 0 4px;font-size:16px}
-small,p,label{color:var(--grey);font-size:13px;line-height:1.65}
-article small:first-child{display:none}
-em{position:absolute;top:0;left:0;background:var(--blue);color:white;font:normal 12px/23px "Helvetica Neue",sans-serif;padding:0 7px}
-em.done{background:#fff;color:#444;border:1px solid var(--line)}
-#list.compact{display:block}
-.compact article{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:12px 0}
-.compact article img{width:76px;height:88px;padding:5px}
-.compact article div{min-width:0;flex:1}
-.compact article small:first-child{display:block;font-size:11px}
-.compact article b{margin:4px 0}
-.compact em{position:static;flex:none}
-#empty,#list>p{grid-column:1/-1}
-#empty svg{display:block;width:100%;height:clamp(150px,32vh,310px);background:var(--bg);margin-bottom:24px}
-#empty h2{font-size:25px;letter-spacing:-.7px;margin-bottom:8px}
-#empty p{font-size:15px}
-#notice:not(:empty){padding:10px 0;color:var(--blue);font-size:13px;overflow-wrap:anywhere}
-nav{position:fixed;bottom:0;width:100%;max-width:840px;background:#fff;padding-block:12px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);gap:10px}
-nav button{flex:1;min-height:54px;padding:0}
-.dark{background:var(--blue);color:white}
-nav .dark{flex:2;font-size:17px}
-dialog{padding:0 18px;border:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94vh;max-height:94dvh;color:inherit;overscroll-behavior:contain}
-dialog::backdrop{background:#0a102a66}
-body:has(dialog[open]){overflow:hidden}
-.top,.row{padding:12px 0;gap:8px;background:white;position:sticky;z-index:1}
-.top{top:0;border-bottom:1px solid var(--line);margin-bottom:14px;justify-content:space-between}
-.top button{width:44px;background:var(--bg)}
-.row{bottom:0;border-top:1px solid var(--line);margin-top:12px}
-.row button{flex:1;min-height:50px;padding:0 5px}
-.row button:not(.dark){background:var(--bg)}
-#deleteBtn{flex:.5}
-#fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
-label{display:block;margin-top:12px;min-width:0}
-label input{width:100%;padding:11px 9px;margin-top:4px;background:var(--bg);font-size:16px;color:#111;border-bottom:1px solid var(--line);outline-color:var(--blue)}
-#fields label:first-child,#fields label:nth-child(8),#fields label:last-child{grid-column:1/-1}
-#preview{height:18vh;padding:6px}
-#preview[hidden]{display:none}
-#canvas{display:block;max-width:100%;max-height:50vh;margin:10px auto;touch-action:none}
-#busy{margin:auto;padding:24px;width:86%}
-#busy progress{width:100%;accent-color:var(--blue)}
-#busy p{margin:10px 0}
-@media(max-width:360px){header,main,nav{padding-inline:12px}#tabs{gap:11px}#tabs button{font-size:13px;gap:4px}}
-@font-face{font-family:Shelf;src:url(ui.woff2) format('woff2');font-weight:100 900;font-display:swap}
-body{font-family:"Helvetica Neue",Shelf,sans-serif;letter-spacing:-.02em}
-[hidden]{display:none!important}
-#landing{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding:0 clamp(22px,7vw,48px) 16px;max-width:560px;margin:auto}
-header{padding:0;height:80px;flex:none}
-header>svg{width:29px;height:29px;background:white;color:var(--blue);padding:0}
-h1{font-size:21px;font-weight:760}
-#mode{color:#24262b;width:44px;margin-right:-10px}
-#hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:15px 0 4vh}
-#hero>svg{width:100%;height:clamp(145px,32vh,300px);margin-bottom:clamp(22px,5vh,56px)}
-#hero h2{font-size:clamp(32px,9.5vw,46px);font-weight:760;letter-spacing:-.055em;line-height:1.25}
-#hero p{font-size:15px;margin-top:12px;color:#646872;letter-spacing:0}
-#actions{display:grid;gap:4px;margin-bottom:3vh}
-#actions button{height:54px;font-size:16px;font-weight:520}
-#actions .dark{height:62px;font-weight:630;font-size:19px;gap:12px}
-#library{padding:0;border-top:1px solid var(--line);height:72px;gap:12px;font-size:17px;justify-content:flex-start}
-#library span{margin-left:auto;color:var(--grey);font-size:14px;font-weight:420}
-#library span.pending{color:var(--blue)}
-#catalogHead{display:flex;align-items:center;padding:10px 0;gap:12px}
-#catalogHead button:first-child{margin-left:-10px}
-#catalogHead button:last-child{margin-left:auto;color:var(--blue)}
-#catalogHead h2{font-size:21px}
-.tools{border:none;padding-top:0}
-.tools button{border:0;background:var(--bg)}
-#tabs{gap:14px}
-#tabs strong{font-weight:540;font-size:15px}
-#tabs button{gap:4px;background:transparent}
-em{font-family:inherit}
-#empty svg{display:none}
-#empty{padding:32px 0}
-#empty h2{font-size:21px}
-#empty button{color:var(--blue);padding:0}
-#list{padding-bottom:40px}
-dialog::backdrop{background:#090d1d55}
-.top h2{font-size:21px;font-weight:680}
-.top button{background:white}
-#fields>label{grid-column:1/-1}
-#fields:not(.expanded)>label:not(:nth-child(2)):not(:nth-child(5)){display:none}
-#fields label:nth-child(2){order:-2}
-#fields label:nth-child(5){order:-1}
-#fields #more{order:1;grid-column:1/-1;justify-content:start;padding:0;color:var(--blue);margin-top:10px}
-#fields.expanded #more svg{transform:rotate(180deg)}
-#preview{height:23vh}
-#edit .row{gap:5px}
-#deleteBtn{color:var(--grey);background:white}
-#source>button{display:flex;width:100%;justify-content:flex-start;font-size:17px;height:68px;border-bottom:1px solid var(--line);gap:15px}
-#source{padding-bottom:24px}
-#source .top{margin-bottom:0}
-#notice{font-size:13px;color:var(--blue);overflow-wrap:anywhere}
-#notice:empty{display:none}
-#mode svg{width:24px;height:24px}
-@media(prefers-reduced-motion:no-preference){
-button,article{transition:transform .23s cubic-bezier(.2,.9,.3,1.3),opacity .16s}
-button:active,article:active{transform:scale(.965);transition-duration:75ms}
-dialog[open]::backdrop{animation:veil .24s ease-out}
-dialog.leaving::backdrop{animation:veil .17s reverse forwards}
-@keyframes veil{from{opacity:0}to{opacity:1}}
-#boxart{transform-origin:center;animation:arrive .6s cubic-bezier(.21,.9,.24,1.12) both}
-@keyframes arrive{from{opacity:0;transform:translateY(12px) scale(.92)}}
-#beam{animation:scan 1.1s .25s cubic-bezier(.45,0,.22,1) both}
-@keyframes scan{0%{opacity:0;transform:translateY(-62px)}25%,80%{opacity:1}100%{opacity:0;transform:translateY(72px)}}}
-@media(prefers-reduced-motion:reduce){#beam{display:none}}
-@media(max-height:660px){header{height:56px}#hero{padding:10px 0 21px}#hero>svg{height:24vh;margin-bottom:16px}#library{height:60px}#actions{margin:0 0 8px}}
-/* Pocket camera */
-:root{--blue:#141517;--bg:#f5f5f3;--grey:#64666e;--line:#e7e7e4;--spring:cubic-bezier(.22,1.16,.36,1);--expo:cubic-bezier(.16,1,.3,1);--accent:#eb5017}
-body{color:#141517;-webkit-font-smoothing:antialiased}
-button,.search,.tools button,#fields #more{border-radius:999px}
-button{touch-action:manipulation}
-button:focus-visible,article:focus-visible{outline:2px solid #97979a;outline-offset:2px}
-svg{stroke-linecap:round;stroke-linejoin:round}
-#landing{padding:0 24px 16px}
-header{gap:6px}
-header>svg{display:none}
-h1{font-size:21px;letter-spacing:-1px;font-weight:710}
-h1:after{content:'';display:inline-block;margin-left:4px;background:var(--accent);border-radius:50%;width:6px;height:6px}
-#mode,.top button,#catalogHead button:first-child{background:var(--bg);margin:0;box-shadow:inset 0 0 0 1px #1415170a;width:44px;color:var(--blue)}
-#mode{margin-left:auto;background:#151619;color:white}
-#mode svg{width:21px}
-#hero{text-align:center;align-items:center;padding:2vh 0 4vh}
-#hero h2{font-size:clamp(31px,8.7vw,44px);font-weight:690;letter-spacing:-.045em}
-#hero h2 span{color:#686a72}
-#hero p{font-size:14px;line-height:1.85;margin-top:10px}
-#actions{gap:10px;margin-bottom:14px}
-#actions .dark{height:58px;font-size:17px;font-weight:560;box-shadow:0 6px 14px #15161918,inset 0 1px 1px #ffffff35;background:linear-gradient(#242528,#111214)}
-#actions button:not(.dark){background:var(--bg);height:52px;font-size:15px}
-#library{height:62px;border:none;font-size:15px;font-weight:560;padding:0 12px}
-#library span{font-size:13px}
-#library span.pending{display:flex;align-items:center;gap:7px}
-.pending:before{content:'';width:7px;height:7px;background:var(--accent);border-radius:50%}
-#library svg:last-child{width:16px;color:#83858a}
-#cameraArt{--u:clamp(1.35px,.33vh,3px);font-size:var(--u);position:relative;width:100em;height:85em;min-height:0;display:block;background:none;margin:0 auto clamp(18px,4vh,48px);padding:0;perspective:370px}
-#cameraArt:active{opacity:1}
-#cameraArt:before{content:'';position:absolute;bottom:0;left:15%;width:70%;height:9%;background:radial-gradient(closest-side,#26231830,transparent)}
-.shell{position:absolute;top:13%;left:15%;width:70%;height:62%;border-radius:28% / 36%;background:radial-gradient(ellipse at 40% 0%,white 5%,#f8f8f6 42%,#ebeae6 70%,#cecdc8);box-shadow:inset 1em 1em 2em #fff,inset -1em -2em 3em #b0afa933,0 1em 1.4em #28241916,0 5em 9em #3b372916,0 0 0 .27em #24231509;transform:rotate(-7deg);transform-style:preserve-3d}
-.shell:before{content:'';position:absolute;top:-2.3em;left:14em;width:12em;height:3.2em;border-radius:3em 3em 0 0;background:linear-gradient(90deg,#bf3407,#ff773b 25%,#ff6225 62%,#c33e0b);box-shadow:inset 0 .45em .45em #ffffff66}
-.shell:after{content:'';position:absolute;right:10.5em;top:9em;width:5.2em;height:5.2em;border-radius:50%;background:radial-gradient(circle at 40% 34%,#ffa363,#f9500b 50%,#b1370d);box-shadow:0 0 0 .9em #e6e5e2,0 1em 1em white}
-.lens,.lens:before,.lens:after,.glass,.glass:after{border-radius:50%;position:absolute;display:block;content:''}
-.lens{width:39em;height:39em;top:6.5em;left:15.5em;background:linear-gradient(144deg,#bab9b4,white 26%,#efefec 38%,#b3b2ae 76%,white);box-shadow:0 2em 3em #2422193b,0 .4em .5em #24221933,inset 0 0 0 .4em #ffffffba}
-.lens:before{inset:2.3em;background:radial-gradient(circle at 40% 12%,#49494b,#111214 60%,#29292c);box-shadow:inset 0 0 0 .65em #0c0d10,0 0 0 .5em #ababab}
-.lens:after{inset:5em;border:.45em solid #ffffff1a;box-shadow:inset 0 0 2.6em #000}
-.glass{inset:8em;background:radial-gradient(ellipse at 68% 80%,#53596c 0%,#252837 20%,#08090d 50%,#17171a 68%,#303033);box-shadow:0 0 0 1em #09090a,0 0 0 1.3em #48494b}
-.glass:after{background:radial-gradient(ellipse at 36% 15%,#ffffffe8,#fff2 55%,transparent 70%);width:60%;height:30%;top:6%;left:5%;transform:rotate(-31deg)}
-#catalogHead{padding:16px 0;gap:13px}
-#catalogHead button:last-child{background:#141517;color:white;padding:0 17px}
-.search{padding:0 16px}
-.tools button{padding:0 16px}
-#tabs{border:none;gap:2px;margin:0 0 15px;align-items:center}
-#tabs button{font-size:13px;height:39px;min-height:39px;margin:0;padding:0 11px;border:none;gap:5px}
-#tabs .active{color:white;background:#151619}
-#tabs strong{font-size:13px}
-article img,#preview{border-radius:24px;background:linear-gradient(155deg,#f9f9f8,#eeeeeb)}
-article img{padding:22px 12px}
-article b,article small{margin-left:6px}
-article b{font-weight:600}
-em,em.done{left:8px;top:8px;border-radius:999px;background:white;color:#29292c;border:none;box-shadow:0 2px 9px #1415170d;font-size:11px;padding:1px 9px}
-em:not(.done):before{content:'';display:inline-block;background:var(--accent);width:6px;height:6px;border-radius:50%;margin-right:4px;vertical-align:2px}
-.compact article img{border-radius:16px}
-.compact em{background:var(--bg);box-shadow:none}
-dialog{border-radius:30px 30px 0 0;padding:0 20px 8px;box-shadow:0 -10px 50px #1516190d}
-dialog::backdrop{background:#16181e42}
-.top{padding:22px 0 10px;border:0;margin-bottom:6px}
-.top:before{content:'';position:absolute;width:38px;height:4px;background:#e2e2df;border-radius:10px;top:9px;left:calc(50% - 19px)}
-.top button{width:40px;min-height:40px}
-.top h2{font-weight:650}
-label input{border-radius:16px;border:none;padding:13px 15px}
-.row{border:none}
-#fields #more{font-size:14px;font-weight:500;color:var(--grey)}
-#source>button{border:0;border-radius:19px;background:var(--bg);margin-top:9px;padding-left:18px;font-size:16px;font-weight:510;height:62px}
-#busy{border-radius:26px}
-#busy progress{border-radius:8px;overflow:hidden;height:6px}
-#notice:not(:empty){font-size:13px;color:var(--grey);padding:0 0 9px}
-#canvas{border-radius:12px}
-@media(max-width:360px){#tabs button{padding:0 6px;font-size:12px}dialog{padding-inline:12px}#landing{padding-inline:18px}}
-@media(max-height:660px){#cameraArt{--u:1.65px;margin-bottom:12px}#hero{padding:8px 0 15px}#landing{padding-bottom:2px}#library{height:50px}}
-@media(prefers-reduced-motion:no-preference){
-button,article{transition:transform .46s var(--spring),opacity .24s var(--expo)}
-button:active,article:active{opacity:.88;transform:scale(.953);transition-duration:90ms}
-#cameraArt:active{transform:scale(.96)}
-#cameraArt:before{animation:shadow 5s ease-in-out infinite}
-.bob{display:block;position:absolute;inset:0;animation:bob 5s ease-in-out infinite}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3em)}}
-@keyframes shadow{50%{transform:scale(.84);opacity:.6}}
-#source[open] button:not(.top button){animation:enter .48s var(--expo) both}
-#source>button:nth-child(3){animation-delay:45ms}
-#source>button:nth-child(4){animation-delay:90ms}
-@keyframes enter{from{opacity:0;transform:translateY(12px)}}
-}
-.top{touch-action:none}
-#looks{display:flex;background:var(--bg);padding:4px;border-radius:100px;margin:15px 0}
-#looks button{flex:1;background:transparent}
-#looks [aria-pressed=true]{background:#151619;color:white}
-#samples{display:flex;gap:6px;justify-content:center}
-#samples img{height:clamp(75px,17vh,148px);object-fit:contain;min-width:0;max-width:100%;border-radius:16px}
-#cost{display:block;margin-top:14px}
-#lookTip{min-height:44px;color:#25262a;font-size:14px}
-#catalogHead button:last-child{margin-left:0}
-#batchWhite{margin-left:auto;color:#24252a;background:#f5f5f3;padding:0 15px}
-#whiteBtns{display:flex;gap:6px;margin-top:6px}
-#whiteBtns button{background:var(--bg);flex:1;color:#141517;font-size:13px}
-#whiteBtns button[hidden]{display:none}
-@media(max-width:360px){#catalogHead{gap:6px}#catalogHead button:last-child,#batchWhite{padding:0 10px}#catalogHead h2{font-size:18px}}
-#pricing{margin:0 auto;height:100%;max-height:100%;max-width:640px;border-radius:0;padding:0 16px 22px}
-#pricing .top{padding:20px 0 12px;margin:0;gap:6px}
-#pricing .top:before{display:none}
-#pricing .top button{width:auto;padding:0 14px}
-#pricing .top .dark{color:#fff;background:#151619;margin-left:auto}
-#pricing .top h2{font-size:19px}
-#pricing .ph,#priceRows>div{display:grid;grid-template-columns:21% 28% 29% 22%;align-items:center;text-align:center}
-#pricing .ph{position:sticky;top:76px;border-radius:14px;background:#f4f4f2;height:44px;font-size:14px;z-index:1}
-.ph b:nth-child(2){color:#ae420b}
-#priceRows>div{border-bottom:1px solid #eee;min-height:98px;font-size:14px}
-#priceRows img{width:95%;height:78px;object-fit:contain}
-#priceRows input{padding:13px 2px;text-align:center;background:#fff2da;border-radius:13px;font-size:16px;font-weight:640;color:#92410a;width:92%;justify-self:center}
-#priceRows input::placeholder{color:#9d581c;font-weight:450;font-size:14px}
-#priceRows input:focus{outline:2px solid #ff722c}
-#priceRows span:empty:before{content:attr(aria-label);color:#818181}#priceRows span:focus{outline:2px solid #ee7934;border-radius:8px}#priceRows span{overflow-wrap:anywhere;padding:0 4px}
-#pricing #px{background:#f4f4f2;width:44px}
-@media(max-width:360px){#pricing{padding-inline:8px}#pricing .ph,#priceRows>div{font-size:12px}}
-</style>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>扫货册 · ShelfKit</title>
+<link rel="stylesheet" href="app.css">
+<link rel="preload" href="camera.webp" as="image">
+<script>
+ // If a script or asset fails, the home controls must still become visible.
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  document.documentElement.classList.add('starting')
+  setTimeout(()=>document.documentElement.classList.remove('starting'),1600)
+ }
+</script>
+</head>
+<body>
 <section id="landing">
-<header><i data-icon="scan"></i><h1>扫货册</h1><button id="mode" onclick="settings()"></button></header>
-<div id="hero">
-<button id="cameraArt" aria-label="打开相机" onclick="pick(1)"><span class="bob"><span class="shell"><span class="lens"><span class="glass"></span></span></span></span></button>
-<h2>拍照<span>录商品</span></h2><p id="lead"></p></div>
-<div id="actions"><button class="dark" onclick="pick(1)"><i data-icon="camera"></i>拍照</button><button onclick="$('source').showModal()"><i data-icon="photo"></i>导入照片、视频或表格</button></div>
-<button id="library" onclick="catalog(true)"><i data-icon="grid"></i>商品库<span id="summary"></span><i data-icon="next"></i></button>
+ <header>
+  <h1>扫货册</h1>
+  <button id="helpBtn" onclick="startGuide()"><i data-icon="play"></i>新手教程</button>
+  <button id="mode" onclick="settings()" aria-label="设置"><i data-icon="gear"></i></button>
+ </header>
+ <div id="hero">
+  <button id="cameraArt" aria-label="打开相机" onclick="pick(1)">
+   <span id="finder" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+   <span class="shell"><img src="camera.webp" width="640" height="640" alt=""><span id="flash"></span></span>
+   <span id="wordmark" aria-hidden="true">扫货册<span>ShelfKit</span></span>
+  </button>
+  <h2>拍一排货，做一张表</h2>
+  <p id="lead">框选商品，填好拿货价，导出带图 Excel。</p>
+ </div>
+ <div id="actions">
+  <button class="dark" onclick="pick(1)"><i data-icon="camera"></i>拍照录入</button>
+  <button onclick="$('source').showModal()"><i data-icon="photo"></i>导入照片、视频或表格</button>
+ </div>
+ <button id="library" onclick="catalog(true)"><i data-icon="grid"></i>商品库<span id="summary"></span><i data-icon="next"></i></button>
 </section>
-<dialog id="source"><h2>选择来源</h2><button onclick="this.parentElement.close();pick(2)"><i data-icon="photo"></i>相册照片</button><button onclick="this.parentElement.close();pick(3)"><i data-icon="video"></i>手机视频</button><button onclick="this.parentElement.close();pick(4)"><i data-icon="sheet"></i>Excel 表格</button></dialog>
-<main id="catalog" hidden><div id="catalogHead"><button onclick="catalog(false)" aria-label="返回首页"><i data-icon="back"></i></button><h2>商品库</h2><button id="batchWhite" onclick="openStudio()">白底图</button><button onclick="pick(1)"><i data-icon="camera"></i>拍照</button></div><div class="tools"><div class="search"><i data-icon="search"></i><input type="search" aria-label="搜索商品" id="query" placeholder="搜索商品、SKU" oninput="render()"></div><button onclick="prices()">填价</button><button onclick="$('sheet').showModal()"><i data-icon="sheet"></i>Excel</button></div>
-<div id="notice" role="status"></div><div id="tabs"></div><section id="list"></section></main>
+<dialog id="source">
+ <h2>选择来源</h2>
+ <button class="choice" onclick="this.parentElement.close();pick(2)"><i data-icon="photo"></i><span>相册照片<small>一张照片可以录入多件商品</small></span><i data-icon="next"></i></button>
+ <button class="choice" onclick="this.parentElement.close();pick(3)"><i data-icon="video"></i><span>手机视频<small>自动抽帧，逐张框选</small></span><i data-icon="next"></i></button>
+ <button class="choice" onclick="this.parentElement.close();pick(4)"><i data-icon="sheet"></i><span>Excel 表格<small>导入 .xlsx 文件，重复 SKU 跳过</small></span><i data-icon="next"></i></button>
+</dialog>
+<dialog id="guide" aria-labelledby="guideHeading">
+ <div class="top"><h2 id="guideHeading">新手教程<span id="guideCount"></span></h2><button id="skipGuide" onclick="dismiss($('guide'))">跳过</button></div>
+ <div id="guideSteps" aria-hidden="true"><span></span><span></span><span></span></div>
+ <section id="guidePanel">
+  <h3 id="guideTitle" tabindex="-1" autofocus aria-live="polite"></h3>
+  <p id="guideHint"></p>
+  <div id="demoShelf" role="group" aria-label="选择一件示例商品">
+   <img id="demoPhoto" alt="货架上依次是橙色手提包、蓝色单肩包和绿色链条包" width="960" height="640">
+   <button aria-label="选橙色手提包"></button><button aria-label="选蓝色单肩包"></button><button aria-label="选绿色链条包"></button>
+   <span id="demoFrame" aria-hidden="true"></span>
+  </div>
+  <div id="demoSku" hidden><img id="demoImage" alt=""><div><b id="demoName"></b><small id="demoColor"></small></div><strong id="demoValue" hidden></strong></div>
+  <div id="practice" hidden>
+   <label>拿货价（元）<input id="tryPrice" type="text" inputmode="decimal" maxlength="11" placeholder="在这里填价格" autocomplete="off" enterkeyhint="done"></label>
+   <button id="tryExample">用示例价 ¥39.90</button>
+  </div>
+  <p id="guideError" role="alert"></p>
+  <p id="guideNote">用样图练习，不会存入商品库。</p>
+ </section>
+ <div class="row"><button id="guideBack">上一步</button><button class="dark" id="guideNext">录入这件</button></div>
+</dialog>
+<main id="catalog" hidden>
+ <div id="catalogHead">
+  <button onclick="catalog(false)" aria-label="返回首页"><i data-icon="back"></i></button>
+  <h2>商品库</h2>
+  <button id="batchWhite" onclick="openStudio()">白底图</button>
+  <button class="dark" onclick="pick(1)"><i data-icon="camera"></i>拍照</button>
+ </div>
+ <div class="tools">
+  <div class="search"><i data-icon="search"></i><input type="search" aria-label="搜索商品" id="query" placeholder="搜索商品、SKU" oninput="queueSearch()"></div>
+  <button id="priceBtn" onclick="prices()">填价</button>
+  <button onclick="$('sheet').showModal()"><i data-icon="sheet"></i>Excel</button>
+ </div>
+ <div id="notice" role="status"></div><div id="tabs"></div><section id="list"></section>
+ <button id="moreItems" hidden>显示更多</button>
+</main>
 <dialog id="studio"><h2>生成白底图</h2>
 <div id="samples"></div>
 <div id="looks"><button id="beautify" onclick="chooseLook(true)">电商棚拍</button><button id="keep" onclick="chooseLook(false)">保留原貌</button></div>
 <p id="lookTip"></p><small id="cost"></small>
 <div class="row"><button onclick="dismiss($('studio'))">取消</button><button id="startWhite" class="dark" onclick="generateWhite()">开始生成</button></div></dialog>
-<dialog id="pricing"><div class="top"><button id="px" aria-label="返回商品库" onclick="this.closest('dialog').close()"><i data-icon="back"></i></button><h2 class="priceTitle">商品价格表</h2><button class="dark" onclick="priceBook()">导出 Excel</button></div><div class="ph"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div><div id="priceRows"></div></dialog><dialog id="sheet"><h2>Excel 表格</h2><p>原图与白底图并排导出。生成时跳过已有白底图的商品。</p><button style="background:var(--bg);width:100%;margin-top:12px" onclick="openStudio()">批量生成白底图 · GPT Image 2.5</button><div class="row"><button onclick="$('sheet').close();pick(4)">导入 XLSX</button><button class="dark" onclick="$('sheet').close();exportBook()">导出全部</button></div></dialog>
-<dialog id="prefs"><h2>模型设置</h2><p>填入视觉模型后，照片和视频抽帧将发给服务商。密钥仅本次有效，留空则手动框选。</p>
-<label>完整接口地址<input id="url" placeholder="https://…/v1/chat/completions"></label><label>模型名称<input id="model" placeholder="填写服务商提供的模型 ID"></label><label>API Key<input type="password" autocomplete="off" id="key"></label>
-<label style="display:flex;align-items:center;gap:10px;color:#161719"><input style="width:20px;height:20px;accent-color:#151619" type="checkbox" id="autoWhite">扫描后自动生成电商棚拍图</label><small>仅本次启用，每条新截图会单独计费，含重复款。</small><div class="row"><button onclick="dismiss($('prefs'))">取消</button><button class="dark" onclick="configure()">保存</button></div></dialog>
+<dialog id="pricing" aria-labelledby="priceTitle">
+ <div class="top"><button id="px" aria-label="返回商品库" onclick="this.closest('dialog').close()"><i data-icon="back"></i></button>
+  <h2 id="priceTitle">商品价格表</h2><button class="dark" onclick="priceBook()">导出 Excel</button></div>
+ <div class="ph"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div>
+ <div id="priceFeedback" role="status">点浅黄色格子填价，款式和颜色也能直接改。</div>
+ <div id="priceRows"></div>
+</dialog>
+<dialog id="sheet">
+ <h2>Excel 表格</h2>
+ <p>只要图片和价格，点商品库的「填价」。备份商品时选「导出全部」，可保留原图、白底图、供应商和备注。</p>
+ <button class="studioLink" onclick="openStudio()">批量生成白底图 · GPT Image 2.5</button>
+ <div class="row"><button onclick="$('sheet').close();pick(4)">导入 XLSX</button><button class="dark" onclick="$('sheet').close();exportBook()">导出全部</button></div>
+</dialog>
+<dialog id="prefs">
+ <h2>设置</h2>
+ <label class="line"><span>启动快门声<small>遵循手机的静音和勿扰设置</small></span><input id="soundOn" type="checkbox" role="switch" aria-label="启动快门声"></label>
+ <details id="aiOptions">
+  <summary>模型设置（可选）</summary>
+  <p>留空就能手动框选。启用识别后，照片和视频抽帧会发给你的服务商，可能产生费用。密钥只在本次运行中使用。</p>
+  <label>完整接口地址<input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1/chat/completions"></label>
+  <label>视觉模型<input id="model" placeholder="填写服务商提供的模型 ID"></label>
+  <label>API Key<input type="password" autocomplete="off" id="key"></label>
+  <label class="line"><span>扫描后自动生成白底图<small>仅本次启用，重复款也会按张计费</small></span><input type="checkbox" id="autoWhite"></label>
+ </details>
+ <div class="row"><button onclick="dismiss($('prefs'))">取消</button><button class="dark" onclick="configure()">保存</button></div>
+</dialog>
 <dialog id="busy"><h2 id="progress"></h2><p>请保持应用在前台</p><progress></progress><button id="stopWhite" hidden>停止后续任务</button></dialog>
-<dialog id="manual"><h2 id="frameTitle"></h2><p id="hint"></p><canvas id="canvas"></canvas><div class="row"><button onclick="manual.close();finishScan()">完成</button><button onclick="advance()">下一帧</button><button class="dark" onclick="addCrop()">录入选区</button></div></dialog>
+<dialog id="manual">
+ <h2 id="frameTitle"></h2>
+ <div class="instructions"><p id="hint" role="status"></p><button id="clearBox" hidden>清除选框</button></div>
+ <canvas id="canvas" aria-label="拖动框选一件商品"></canvas>
+ <div class="row">
+  <button id="finishBtn" onclick="leaveFrame(true)">完成</button>
+  <button id="nextFrameBtn" onclick="leaveFrame(false)">下一帧</button>
+  <button id="addCropBtn" class="dark" onclick="addCrop()">录入整图</button>
+ </div>
+</dialog>
 <dialog id="edit"><h2>商品核对</h2><div style="display:flex;gap:6px"><img id="preview" style="min-width:0;flex:1"><img id="whitePreview" alt="AI 白底图" style="min-width:0;flex:1;object-fit:contain;height:23vh"></div><p id="compare" hidden>左侧为实拍，右侧为 AI 白底图，请核对细节。</p><div id="whiteBtns"><button id="oneWhite" onclick="openStudio(current)">生成白底图</button><button id="restoreWhite" onclick="restorePicture()">恢复上一张</button></div><div id="fields"></div><div class="row"><button id="deleteBtn" onclick="dropItem()">删除</button><button onclick="commit(false)">存为待确认</button><button class="dark" onclick="commit(true)">确认入库</button></div></dialog>
-<script src="excel.js"></script><script>
-const $=id=>document.getElementById(id),cols=['SKU','商品名称','分类','颜色','规格','材质','采购价','供应商','备注'],headers=['商品图片',...cols,'状态']
-let db,items=[],filter=0,frames=[],idx=0,img,selection,start,current,secret='',endpoint=localStorage.url||'',modelId=localStorage.model||'',added=0
+<script>
+const $=id=>document.getElementById(id),cols=['SKU','商品名称','分类','颜色','规格','材质','采购价','供应商','备注'],headers=['商品图片',...cols,'状态','款式']
+let db,items=[],filter=0,frameCount=0,videoId=0,idx=0,img,selection,start,current,secret='',endpoint=localStorage.url||'',modelId=localStorage.model||'',added=0
 const req=indexedDB.open('shelf',1)
 req.onupgradeneeded=()=>req.result.createObjectStore('goods',{keyPath:'id'})
-req.onsuccess=()=>{db=req.result;let q=db.transaction('goods').objectStore('goods').getAll();q.onsuccess=()=>{items=q.result.reverse();render()}}
+req.onsuccess=()=>{
+ db=req.result
+ const q=db.transaction('goods').objectStore('goods').getAll()
+ q.onsuccess=()=>{
+  items=q.result.reverse()
+  if(items.length)serial=items[0].id
+  render()
+  window.Phone?.ready?.()
+ }
+ q.onerror=()=>problem('读取商品失败，请重启应用。')
+}
 req.onerror=()=>problem('无法打开本地数据库')
-function storeAll(rows,remove=false){return new Promise((ok,no)=>{let t=db.transaction('goods','readwrite'),s=t.objectStore('goods');for(let r of rows)remove?s.delete(r.id):s.put(r);t.oncomplete=ok;t.onabort=()=>no(t.error)})}
+function storeAll(rows,remove=false){
+ if(!rows.length)return Promise.resolve()
+ return new Promise((resolve,reject)=>{
+  // The WebView may be stopped as soon as a camera or document picker opens.
+  // Finish a write only once IndexedDB has flushed it to persistent storage.
+  const tx=db.transaction('goods','readwrite',{durability:'strict'})
+  const goods=tx.objectStore('goods')
+  tx.oncomplete=()=>resolve()
+  tx.onabort=()=>reject(tx.error)
+  for(const r of rows){
+   if(remove)goods.delete(r.id)
+   else goods.put(r)
+  }
+ })
+}
 let serial=0
-function uid(){return Date.now()*1000+(serial++%1000)}
-const paths={next:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',down:'M5 9l7 7 7-7',
+function uid(){return serial=Math.max(Date.now()*1000,serial+1)}
+const paths={play:'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0 M10 8l6 4-6 4Z',next:'M9 5l7 7-7 7',back:'M15 5l-7 7 7 7',down:'M5 9l7 7 7-7',
 scan:'M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15M8 8H16V16H8ZM3 12H21',
 search:'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0M15 15l6 6',
 sheet:'M3 3H21V21H3ZM3 9H21M3 15H21M10 9V21',
 photo:'M3 3H21V21H3ZM3 17l6-6 4 4 3-3 5 5M16 7h.1',
 camera:'M2 7H7L9 4H15L17 7H22V20H2ZM16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0',
 video:'M2 6H15V18H2ZM15 10L22 6V18L15 14',
-gear:'M12 2l9 5v10l-9 5-9-5V7ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0',
+gear:'M9 3l.5-1h5l.5 2 2 1 2-.5 2.5 4L20 10v3l1.5 2-2.5 4-2-.4-2 1-.5 2.4h-5L9 19.6l-2-1-2 .4-2.5-4L4 13v-3L2.5 8.5l2.5-4 2 .5 2-1ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0',
 grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
 list:'M3 5H6M10 5H21M3 12H6M10 12H21M3 19H6M10 19H21',
 close:'M5 5L19 19M5 19L19 5'}
 function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.9"><path d="'+paths[k]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(e=>e.outerHTML=icon(e.dataset.icon))
-document.querySelectorAll('dialog:not(#busy):not(#pricing) h2').forEach(h=>{let box=document.createElement('div'),b=document.createElement('button');box.className='top';b.innerHTML=icon('close');b.setAttribute('aria-label','关闭');b.onclick=()=>dismiss(h.closest('dialog'));h.before(box);box.append(h,b)})
-const intro='<div id="empty"><h2>还没有商品</h2><button onclick="pick(1)">拍摄第一件商品</button></div>'
+document.querySelectorAll('dialog:not(#busy):not(#pricing):not(#guide) h2').forEach(h=>{let box=document.createElement('div'),b=document.createElement('button');box.className='top';b.innerHTML=icon('close');b.setAttribute('aria-label','关闭');b.onclick=()=>dismiss(h.closest('dialog'));h.before(box);box.append(h,b)})
+const intro='<div id="empty"><img src="camera.webp" alt=""><h2>还没有商品</h2><p>用手机拍照，或从相册里选一张货架照。</p><button class="dark" onclick="pick(1)">拍摄第一件商品</button> <button onclick="pick(2)">选择照片</button></div>'
 // Return to rest without discarding velocity when the pointer changes direction.
 const camera=$('cameraArt'),shell=camera.querySelector('.shell')
 let tilt=0,speed=0,target=0,lastTick=0,raf=0
@@ -306,7 +179,7 @@ function step(t){
  tilt+=speed*dt
  let done=Math.abs(tilt-target)<.01&&Math.abs(speed)<.05
  if(done){tilt=target;speed=0}
- shell.style.transform='rotate('+(-7+tilt)+'deg)'
+ shell.style.transform='rotate('+tilt+'deg)'
  raf=done?0:requestAnimationFrame(step)
 }
 function aim(v){
@@ -327,7 +200,7 @@ function catalog(open){
  window.scrollTo(0,0)
  const view=open?$('catalog'):$('landing')
  move(view,[{opacity:0,transform:'translateX('+(open?22:-18)+'px)'},{opacity:1,transform:'none'}])
- if(open)revealRows()
+ if(open){render();revealRows()}
 }
 function revealRows(){
  if($('catalog').hidden)return
@@ -340,9 +213,13 @@ function dismiss(d){
  const a=d.animate([{transform:'none',opacity:1},{transform:'translateY(52px) scale(.98)',opacity:0}],{duration:190,easing:'ease-in'})
  a.onfinish=()=>{d.classList.remove('leaving');d.close()}
 }
+const dialogs=[]
 document.querySelectorAll('dialog:not(#busy)').forEach(d=>{
  const show=d.showModal.bind(d)
- d.showModal=()=>{show();move(d,[{opacity:0,transform:'translateY(70px) scale(.98)'},{opacity:1,transform:'none'}],460)}
+ d.addEventListener('close',()=>{if(!d.open){const i=dialogs.indexOf(d);if(i>=0)dialogs.splice(i,1)}})
+ d.showModal=()=>{if(d.open)return;show()
+  const i=dialogs.indexOf(d);if(i>=0)dialogs.splice(i,1)
+  dialogs.push(d);move(d,[{opacity:0,transform:'translateY(70px) scale(.98)'},{opacity:1,transform:'none'}],460)}
  d.addEventListener('click',e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top&&d.id!=='manual')dismiss(d)})
  const grip=d.querySelector('.top')
  let from=null,dy=0
@@ -373,7 +250,7 @@ document.querySelectorAll('dialog:not(#busy)').forEach(d=>{
  d.oncancel=e=>{e.preventDefault();dismiss(d)}
 })
 function goBack(){
- let d=$('busy').open?$('busy'):$('studio').open?$('studio'):document.querySelector('dialog[open]')
+ const d=$('busy').open?$('busy'):dialogs.slice().reverse().find(el=>el.open)
  if(d){if(d.id!=='busy')dismiss(d);return true}
  if(!$('catalog').hidden){catalog(false);return true}
  return false
@@ -388,53 +265,153 @@ function moreFields(){
  }else $('edit').scrollTop=0}
  label();f.append(b)
 }
-let compact=localStorage.layout==='list'
+let compact=localStorage.layout==='list',visibleCount=48,searchFrame=0
+function queueSearch(){
+ visibleCount=48
+ cancelAnimationFrame(searchFrame)
+ searchFrame=requestAnimationFrame(render)
+}
 function render(){
- $('mode').innerHTML=icon('gear')
- $('lead').textContent=secret?'自动识别每件商品，核对后导出 Excel。':'拍下货架，框选商品，导出带图表格。'
- let pending=items.filter(r=>!r.ok).length
+ $('lead').textContent=secret?'自动识别款式和颜色，填价后导出带图 Excel。':'框选商品，填好拿货价，导出带图 Excel。'
+ const pending=items.reduce((n,r)=>n+Number(!r.ok),0)
  $('summary').textContent=pending?pending+' 件待确认':items.length+' 件'
  $('summary').className=pending?'pending':''
- $('mode').setAttribute('aria-label','模型设置')
- $('tabs').replaceChildren(...['全部','待确认','已确认'].map((v,i)=>{let b=document.createElement('button');b.innerHTML=v+'<strong>'+items.filter(r=>!i||r.ok===(i===2)).length+'</strong>';b.className=filter===i?'active':'';b.onclick=()=>{filter=i;render();revealRows()};return b}))
- let toggle=document.createElement('button');toggle.id='layout';toggle.innerHTML=icon(compact?'grid':'list');toggle.setAttribute('aria-label',compact?'切换大图':'切换列表');toggle.onclick=()=>{compact=!compact;localStorage.layout=compact?'list':'grid';render();revealRows()};$('tabs').append(toggle)
- $('list').className=compact?'compact':''
- let l=$('list');l.replaceChildren()
- for(let r of items){if(filter&&r.ok!==(filter===2)||!r.v.join(' ').toLowerCase().includes($('query').value.toLowerCase()))continue
- let a=document.createElement('article');a.innerHTML='<img loading="lazy"><div><small></small><b></b><small></small></div><em></em>'
- if(r.pic)a.firstChild.src=r.white||r.pic;else a.firstChild.alt='无图'
- let d=a.children[1].children;d[0].textContent=r.v[0];d[1].textContent=r.v[1]||'待补商品名';d[2].textContent=[...r.v.slice(2,5),r.v[8].includes('疑似')?'疑似重复':''].filter(Boolean).join(' · ')||'点击补充资料';a.lastChild.textContent=r.ok?'已确认':'待确认';if(r.ok)a.lastChild.className='done';a.tabIndex=0;a.setAttribute('role','button');a.onkeydown=e=>{if(e.key==='Enter')editItem(r)};a.onclick=()=>editItem(r);l.append(a)}
- if(!l.children.length)l.innerHTML=items.length?'<p>没有匹配的商品</p>':intro
+ $('priceBtn').disabled=$('batchWhite').disabled=!items.length
+ if(!items.length){
+  $('list').innerHTML=intro
+  $('tabs').replaceChildren()
+  $('moreItems').hidden=true
+  return
+ }
+ if(!$('catalog').hidden)paintCatalog(pending)
+}
+function paintCatalog(pending){
+ const counts=[items.length,pending,items.length-pending]
+ $('tabs').replaceChildren(...['全部','待确认','已确认'].map((label,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML=label+'<strong>'+counts[i]+'</strong>'
+  b.className=filter===i?'active':''
+  b.setAttribute('aria-pressed',filter===i)
+  b.onclick=()=>{filter=i;visibleCount=48;render();revealRows()}
+  return b
+ }))
+ const toggle=document.createElement('button')
+ toggle.id='layout';toggle.innerHTML=icon(compact?'grid':'list')
+ toggle.setAttribute('aria-label',compact?'切换大图':'切换列表')
+ toggle.onclick=()=>{compact=!compact;localStorage.layout=compact?'list':'grid';render();revealRows()}
+ $('tabs').append(toggle)
+ const list=$('list'),q=$('query').value.trim().toLowerCase()
+ list.className=compact?'compact':''
+ const matches=items.filter(r=>(!filter||r.ok===(filter===2))&&
+  (!q||r.v.join(' ').toLowerCase().includes(q)||(r.style||'').toLowerCase().includes(q)))
+ const more=$('moreItems')
+ function batch(start){
+  const fragment=document.createDocumentFragment()
+  for(const r of matches.slice(start,visibleCount)){
+   const card=document.createElement('article')
+   card.innerHTML='<img loading="lazy" decoding="async" alt=""><div><small></small><b></b><small></small></div><em></em>'
+   if(!start&&fragment.childElementCount<4)card.firstChild.loading='eager'
+   if(r.white||r.pic)card.firstChild.src=r.white||r.pic
+   else card.firstChild.alt='暂无图片'
+   const d=card.children[1].children
+   d[0].textContent=r.v[0];d[1].textContent=r.v[1]||r.style||'待补商品名'
+   d[2].textContent=[r.v[6]!==''?'¥'+r.v[6]:'',...r.v.slice(2,5),r.v[8].includes('疑似')?'疑似重复':''].filter(Boolean).join(' · ')||'点击补充资料'
+   card.lastChild.textContent=r.ok?'已确认':'待确认'
+   if(r.ok)card.lastChild.className='done'
+   card.tabIndex=0;card.setAttribute('role','button')
+   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editItem(r)}}
+   card.onclick=()=>editItem(r)
+   fragment.append(card)
+  }
+  list.append(fragment)
+  more.hidden=visibleCount>=matches.length
+  if(!more.hidden)more.textContent='显示更多（还有 '+(matches.length-visibleCount)+' 件）'
+ }
+ list.replaceChildren()
+ batch(0)
+ more.onclick=()=>{const start=visibleCount;visibleCount+=48;batch(start)}
+ if(!matches.length)list.innerHTML='<p>没有匹配的商品</p>'
 }
 let autoShot=false
-function settings(){$('autoWhite').checked=autoShot;$('url').value=endpoint;$('model').value=modelId;$('key').value=secret;$('prefs').showModal()}
-function configure(){let u=$('url').value.trim(),m=$('model').value.trim(),k=$('key').value.trim();if(k&&(!/^https:\/\/.+/.test(u)||!m))return alert('请填写 HTTPS 地址和模型名称');if($('autoWhite').checked&&(!k||!u.endsWith('/chat/completions')))return alert('请先填写 /chat/completions 接口和密钥');autoShot=$('autoWhite').checked;secret=k;endpoint=localStorage.url=u;modelId=localStorage.model=m;$('prefs').close();render()}
+function settings(){
+ $('soundOn').checked=localStorage.shutter!=='off'
+ $('autoWhite').checked=autoShot
+ $('aiOptions').open=!!(endpoint||modelId||secret)
+ $('url').value=endpoint;$('model').value=modelId;$('key').value=secret
+ $('prefs').showModal();$('prefs').scrollTop=0
+}
+function configure(){
+ const u=$('url').value.trim(),m=$('model').value.trim(),k=$('key').value.trim()
+ if(k&&(!/^https:\/\/.+/.test(u)||!m)){
+  $('aiOptions').open=true
+  return alert('请填写 HTTPS 地址和视觉模型名称。')
+ }
+ if($('autoWhite').checked&&(!k||!u.endsWith('/chat/completions'))){
+  $('aiOptions').open=true
+  return alert('请先填写 /chat/completions 接口和密钥。')
+ }
+ localStorage.shutter=$('soundOn').checked?'on':'off'
+ autoShot=$('autoWhite').checked;secret=k;endpoint=localStorage.url=u;modelId=localStorage.model=m
+ $('prefs').close();render()
+}
 function wait(t){$('progress').textContent=t;if(!$('busy').open)$('busy').showModal()}
 $('busy').oncancel=e=>e.preventDefault()
-function idle(t=''){$('busy').close();$('notice').textContent=t;let scanned=frames.length&&added>0;frames=[];img=null;render()
- if(scanned||t){if(scanned){filter=0;$('query').value='';render()}catalog(true)}}
-function problem(t){if(frames.length&&img&&$('busy').open){$('busy').close();manualMode('自动识别失败 '+t+'。可手动框选。');return}idle(String(t))}
+function releaseFrame(){
+ img=null;selection=start=null
+ if(cv.width>1||cv.height>1){cv.width=1;cv.height=1}
+}
+function resetScan(){
+ if(videoId)Phone.stopVideo(videoId)
+ videoId=frameCount=idx=0;releaseFrame()
+}
+function idle(t=''){
+ $('busy').close()
+ if($('guide').open){$('guideNote').textContent=t||'已取消保存，可以重新导出。';return}
+ if($('pricing').open&&t)$('priceFeedback').textContent=t
+ $('notice').textContent=t
+ const scanned=frameCount&&added>0
+ resetScan()
+ if(scanned){filter=0;$('query').value='';visibleCount=48}
+ if((scanned||t)&&$('catalog').hidden)catalog(true)
+ else render()
+}
+function problem(t){if(frameCount&&img&&$('busy').open){$('busy').close();manualMode('自动识别失败 '+t+'。可手动框选。');return}idle(String(t))}
 window.onunhandledrejection=e=>problem(String(e.reason))
-function pick(n){frames=[];idx=added=0;$('notice').textContent='';wait('正在读取…');Phone.pick(n)}
-function receive(src,last){frames.push(src);if(last)beginScan()}
-function beginScan(){if(!frames.length)return idle('未读取到画面');loadFrame()}
+function pick(n){resetScan();added=0;$('notice').textContent='';wait('正在读取…');Phone.pick(n)}
+function receive(src){frameCount=1;idx=0;loadFrame(src)}
+function receiveVideo(id,index,count,src){
+ if(videoId&&videoId!==id)return
+ videoId=id;idx=index;frameCount=count;loadFrame(src)
+}
+function endVideo(){if(frameCount)finishScan();else idle('未读取到画面，请更换视频或导入照片。')}
 function crop(box,size=1000){
  let [x,y,w,h]=box,c=document.createElement('canvas'),f=Math.min(1,size/Math.max(w,h));c.width=Math.max(1,Math.round(w*f));c.height=Math.max(1,Math.round(h*f));c.getContext('2d').drawImage(img,x,y,w,h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.91)
 }
-async function loadFrame(){
- wait('识别中 '+(idx+1)+' / '+frames.length+' · 已录入 '+added)
- img=new Image();img.src=frames[idx];await img.decode()
+async function loadFrame(src){
+ wait('识别中 '+(idx+1)+' / '+frameCount+' · 已录入 '+added)
+ const image=img=new Image();image.src=src
+ try{await image.decode()}catch{if(img===image)idle('无法读取画面，请更换照片或视频。');return}
+ if(img!==image)return
  if(!secret)return manualMode('')
- let url=crop([0,0,img.width,img.height],1800)
+ const url=src.startsWith('data:image/jpeg;')&&Math.max(img.width,img.height)<=1800?src:crop([0,0,img.width,img.height],1800)
  Phone.ai(endpoint,secret,JSON.stringify({model:modelId,messages:[{role:'user',content:[{type:'text',text:'逐件定位货架上所有可售商品。每个商品一个紧贴外轮廓的矩形，同款同色同规格仅取最清晰的一件。返回纯 JSON 数组，每项为 {"box":[左,上,右,下],"name":"中文品名","style":"根据外形自动填写具体款式，如绗缝手提包、格纹单肩包、翻盖链条包，不含颜色和品牌","category":"分类","color":"颜色","spec":"规格","material":"材质"}。坐标相对于整图宽高分别归一到0至1000。看不清的属性留空，规格材质仅按标签原文填写。'},{type:'image_url',image_url:{url}}]}]}))
 }
 function make(box,data={}){
  let id=uid(),v=['SP'+id,...['name','category','color','spec','material'].map(k=>String(data[k]||'')),'','','']
  return {id,v,style:String(data.style||'').trim(),pic:crop(box),ok:false}
 }
-async function append(rows){
- let seen=new Map(items.filter(r=>r.v[1]).map(r=>[r.v.slice(1,6).join('|'),r.v[0]]))
- for(let r of rows){if(!r.v[1])continue;let k=r.v.slice(1,6).join('|');if(seen.has(k))r.v[8]+=' 疑似重复 '+seen.get(k);else seen.set(k,r.v[0])}
+async function append(rows,flagDuplicates=true){
+ if(flagDuplicates){
+  const seen=new Map(items.filter(r=>r.v[1]).map(r=>[r.v.slice(1,6).join('|'),r.v[0]]))
+  for(const r of rows){
+   if(!r.v[1])continue
+   const key=r.v.slice(1,6).join('|')
+   if(seen.has(key)){
+    const flag='疑似重复 '+seen.get(key)
+    if(!r.v[8].includes(flag))r.v[8]=(r.v[8]+' '+flag).trim()
+   }else seen.set(key,r.v[0])
+  }
+ }
  await storeAll(rows);items.unshift(...rows);added+=rows.length
 }
 async function answer(t){
@@ -448,21 +425,105 @@ function finishScan(){
  filter=0;$('query').value='';idle('新增 '+added+' 件，点击商品核对资料')
  if(autoShot&&fresh.length){single=null;art=true;generateWhite(fresh)}else if(fresh.length)prices()
 }
-function advance(){$('manual').close();if(++idx<frames.length)loadFrame();else finishScan()}
+function advance(){
+ $('manual').close()
+ if(++idx>=frameCount)return finishScan()
+ releaseFrame();wait('读取画面 '+(idx+1)+' / '+frameCount);Phone.nextFrame(videoId,idx)
+}
+async function leaveFrame(finish){
+ if(savingCrop||!frameCount)return
+ if(selection&&!tooSmall()){
+  if(!confirm('录入选中的商品并继续吗？'))return
+  await addCrop()
+  if(selection||!$('manual').open)return
+ }
+ if(finish){$('manual').close();finishScan()}
+ else advance()
+}
 const cv=$('canvas'),ctx=cv.getContext('2d')
+let savingCrop=null
+$('manual').addEventListener('close',async()=>{
+ // Next/Done have already opened the busy dialog or finished the scan.
+ if(!frameCount||$('manual').open||$('busy').open)return
+ if(savingCrop){wait('保存商品…');try{await savingCrop}catch{return idle('保存失败，请检查手机存储')}}
+ idle(added?'已录入 '+added+' 件':'未录入商品')
+})
+let lastRecorded=-Infinity
 function manualMode(msg){
- $('busy').close();$('frameTitle').textContent='框选商品 '+(idx+1)+' / '+frames.length;$('hint').textContent=msg+'拖动框选，可连续录入。未框选时录入整图。'
+ lastRecorded=-Infinity
+ $('busy').close();$('frameTitle').textContent=frameCount>1?'框选商品 '+(idx+1)+' / '+frameCount:'框选商品'
+ $('nextFrameBtn').hidden=idx+1>=frameCount
+ $('hint').textContent=msg+'拖动框选一件商品，也可以直接录入整图。'
  cv.width=img.width;cv.height=img.height;selection=null;draw();$('manual').showModal()
 }
-function draw(){ctx.drawImage(img,0,0);if(selection){ctx.lineWidth=cv.width/140;ctx.strokeStyle='#ff601d';ctx.strokeRect(...selection)}}
+function draw(){
+ ctx.drawImage(img,0,0)
+ if(!selection)$('clearBox').hidden=true
+ if(selection){ctx.lineWidth=cv.width/140;ctx.strokeStyle='#ff601d';ctx.strokeRect(...selection)}
+ const label=selection?'录入选区':'录入整图'
+ if($('addCropBtn').textContent!==label)$('addCropBtn').textContent=label
+}
+$('clearBox').onclick=()=>{
+ if(savingCrop)return
+ selection=start=null;draw()
+ $('hint').textContent='拖动框选一件商品，也可以直接录入整图。'
+}
 function pos(e){let b=cv.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*cv.width,Math.max(0,Math.min(1,(e.clientY-b.top)/b.height))*cv.height]}
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);start=pos(e)}
-cv.onpointermove=e=>{if(!start)return;let [x,y]=pos(e),[a,b]=start;selection=[Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)];draw()}
-cv.onpointerup=cv.onpointercancel=()=>start=null
-async function addCrop(){if(selection&&(selection[2]<10||selection[3]<10))return;await append([make(selection||[0,0,img.width,img.height])]);selection=null;draw();$('hint').textContent='已录入 '+added+' 件，可以继续框选';render()}
-function editItem(r){current=r;showPair(r);$('preview').src=r.pic||'';$('preview').hidden=!r.pic;$('fields').replaceChildren(...cols.map((c,i)=>{let l=document.createElement('label');l.textContent=c;let a=document.createElement('input');a.placeholder='待补充';a.value=r.v[i];l.append(a);return l}));moreFields();$('edit').showModal();$('edit').scrollTop=0}
-async function commit(ok){let v=Array.from($('fields').querySelectorAll('input'),a=>a.value.trim());if(!v[0]||items.some(r=>r!==current&&r.v[0]===v[0]))return alert('SKU 不能为空或重复');if(ok&&!v[1])return alert('请先填写商品名称');let r={...current,v,ok,style:v[1]===current.v[1]?current.style:''};await storeAll([r]);Object.assign(current,r);dismiss($('edit'));render()}
-async function dropItem(){if(!confirm('删除此商品和裁切图？'))return;await storeAll([current],true);items=items.filter(r=>r!==current);dismiss($('edit'));render()}
+function tooSmall(){return selection&&(selection[2]<10||selection[3]<10)}
+cv.onpointerdown=e=>{if(!e.isPrimary||savingCrop)return;cv.setPointerCapture(e.pointerId);start=pos(e)}
+cv.onpointermove=e=>{if(!start||!e.isPrimary)return;let [x,y]=pos(e),[a,b]=start;selection=[Math.min(x,a),Math.min(y,b),Math.abs(x-a),Math.abs(y-b)];draw()}
+cv.onpointerup=e=>{
+ if(!start||!e.isPrimary)return
+ cv.onpointermove(e);start=null
+ $('clearBox').hidden=false
+ $('hint').textContent=tooSmall()?'选区太小，请重新框选。':'点「录入选区」保存这件。'
+}
+cv.onpointercancel=()=>{if(start)$('clearBox').click()}
+async function addCrop(){
+ if(savingCrop||!img||(!selection&&performance.now()-lastRecorded<420))return
+ if(tooSmall()){$('hint').textContent='选区太小，请重新框选。';return}
+ const buttons=[$('finishBtn'),$('nextFrameBtn'),$('addCropBtn')]
+ buttons.forEach(b=>b.disabled=true)
+ try{
+  savingCrop=append([make(selection||[0,0,img.width,img.height])]);await savingCrop
+  lastRecorded=performance.now()
+  selection=null;draw();$('hint').textContent='已录入 '+added+' 件，可继续框选或点「完成」填价。';render()
+ }catch{$('hint').textContent='保存失败，请检查手机存储后重试。'}
+ finally{savingCrop=null;buttons.forEach(b=>b.disabled=false)}
+}
+function editItem(r){
+ current=r;showPair(r)
+ const preview=$('preview')
+ preview.src=r.pic||'';preview.hidden=!r.pic;preview.alt=r.v[1]||'商品原图'
+ $('fields').replaceChildren(...cols.map((c,i)=>{
+  const label=document.createElement('label'),input=document.createElement('input')
+  label.textContent=c;input.placeholder='待补充';input.value=r.v[i]
+  if(i===6)input.inputMode='decimal'
+  label.append(input);return label
+ }))
+ moreFields();$('edit').showModal();$('edit').scrollTop=0
+}
+async function commit(ok){
+ const target=current,v=Array.from($('fields').querySelectorAll('input'),a=>a.value.trim())
+ if(!v[0]||items.some(r=>r!==target&&r.v[0]===v[0]))return alert('SKU 不能为空或重复')
+ if(ok&&!v[1])return alert('请先填写商品名称')
+ if(v[6]!==target.v[6]&&v[6]&&!validPrice(v[6]))return alert('请填写非负价格，最多 8 位整数和 2 位小数。')
+ await savingPrice
+ const next={...target,v,ok}
+ await storeAll([next]);Object.assign(target,next)
+ $('notice').textContent=ok?'商品已确认':'已存为待确认'
+ if(current===target)dismiss($('edit'))
+ render()
+}
+async function dropItem(){
+ const target=current
+ if(!confirm('删除此商品和裁切图？'))return
+ await savingPrice
+ await storeAll([target],true);items=items.filter(r=>r!==target)
+ $('notice').textContent='已删除 1 件商品'
+ if(current===target)dismiss($('edit'))
+ render()
+}
 
 function encode(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s)}
 const jobs=new Map()
@@ -497,8 +558,12 @@ function showPair(r){
  $('restoreWhite').hidden=!r.previousWhite
 }
 async function restorePicture(){
- const next={...current,white:current.previousWhite,previousWhite:'',ok:false}
- await storeAll([next]);Object.assign(current,next);showPair(current);render()
+ const target=current
+ await savingPrice
+ const next={...target,white:target.previousWhite,previousWhite:'',ok:false}
+ await storeAll([next]);Object.assign(target,next)
+ if(current===target)showPair(target)
+ render()
 }
 
 async function generateWhite(fresh=null){
@@ -534,15 +599,31 @@ async function generateWhite(fresh=null){
 function styleName(r){
  if(r.style)return r.style
  const n=r.v[1].trim(),c=r.v[3].trim()
- return (c&&n.startsWith(c)?n.slice(c.length):n)||r.v[2]||'待核对'
+ return (c&&n.startsWith(c)?n.slice(c.length):n)||r.v[2]||''
 }
 let savingPrice=Promise.resolve()
+function validPrice(value){return /^(?:\d{1,8}(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)}
+const queuedEdits=new Set()
+function queueEdit(r){
+ // A rapid burst of typing needs only the latest copy of each pending row.
+ if(queuedEdits.has(r))return
+ queuedEdits.add(r)
+ savingPrice=savingPrice.then(()=>{
+  queuedEdits.delete(r)
+  return storeAll([r])
+ }).catch(()=>alert('保存失败，请检查手机存储'))
+}
 function prices(){
- const table=$('priceRows');table.replaceChildren()
+ if(!items.length)return
+ const rows=$('priceRows'),table=document.createDocumentFragment()
+ const feedback=$('priceFeedback')
+ feedback.className=''
+ feedback.textContent='点浅黄色格子填价，款式和颜色也能直接改。'
  for(const r of items){
   const line=document.createElement('div')
   line.innerHTML='<img loading="lazy"><input type="text" inputmode="decimal" placeholder="填价格"><span></span><span></span>'
   const [image,price,style,color]=line.children
+  image.alt=styleName(r)||'商品图片'
   if(r.white||r.pic)image.src=r.white||r.pic
   style.textContent=styleName(r);color.textContent=r.v[3]
   for(const el of [style,color]){
@@ -553,33 +634,68 @@ function prices(){
     let oldColor=r.v[3],oldStyle=styleName(r),value=el.textContent.trim()
     r.style=el===style?value:oldStyle
     if(el===color)r.v[3]=value
-    if(!r.v[1]||r.v[1]===oldColor+oldStyle||r.v[1]===oldStyle)r.v[1]=r.v[3]+r.style
-    savingPrice=savingPrice.then(()=>storeAll([r])).catch(()=>alert('保存失败，请检查手机存储'))
+    if(!r.v[1]||r.v[1]===oldColor+oldStyle||r.v[1]===oldStyle)
+     r.v[1]=!r.style||r.style.startsWith(r.v[3])?r.style:r.v[3]+r.style
+    queueEdit(r)
    }
   }
   price.value=r.v[6];price.setAttribute('aria-label',r.v[0]+' 拿货价')
   price.oninput=()=>{
-   if(!/^\d{0,8}(\.\d{0,2})?$/.test(price.value)){price.value=r.v[6];return}
+   if(!/^\d{0,8}(\.\d{0,2})?$/.test(price.value)){
+    price.value=r.v[6];feedback.className='error';feedback.textContent='价格最多 8 位整数和 2 位小数，已保留上次的值。';return
+   }
+   feedback.className='';feedback.textContent='按回车键可填写下一件。'
    if(price.value==='.')price.value='0.'
    r.v[6]=price.value
-   savingPrice=savingPrice.then(()=>storeAll([r])).catch(()=>{alert('价格未能保存，请检查手机存储')})
+   queueEdit(r)
   }
   price.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();let next=line.nextElementSibling;if(next)next.querySelector('input').focus();else price.blur()}}
   table.append(line)
  }
- $('pricing').onclose=render;$('pricing').showModal();$('pricing').scrollTop=0
+ rows.replaceChildren(table)
+ $('pricing').onclose=()=>{if(!$('pricing').open){rows.replaceChildren();render()}}
+ $('pricing').showModal();$('pricing').scrollTop=0
 }
-async function priceBook(){
- if(!items.length)return alert('请先录入商品')
+// Keep ExcelJS out of the launch path. Imports and both exports share one load.
+let excelReady
+function loadExcel(){
+ if(window.ExcelJS)return Promise.resolve()
+ if(!excelReady)excelReady=new Promise((ok,no)=>{
+  const script=document.createElement('script')
+  script.src='excel.js'
+  script.onload=()=>window.ExcelJS?ok():script.onerror()
+  script.onerror=()=>{script.remove();excelReady=null;no(new Error('表格组件未加载，请重试。'))}
+  document.head.append(script)
+ })
+ return excelReady
+}
+async function saveBook(workbook){
+ const data=await workbook.xlsx.writeBuffer()
+ if(data.byteLength>24000000&&!confirm('这份表格超过 24 MB，可在电脑上查看，但无法直接导回扫货册。仍要保存吗？'))return idle()
+ Phone.save(encode(new Uint8Array(data)))
+}
+async function addProductImage(sheet,row,col,src,size){
+ const image=new Image();image.src=src;await image.decode()
+ const scale=size/Math.max(image.width,image.height),width=scale*image.width,height=scale*image.height
+ const x=(sheet.getColumn(col+1).width*7-width)/2,y=(row.height*4/3-height)/2
+ // ExcelJS 4.4 writes an invalid editAs on oneCellAnchor. Keep both corners
+ // in the same cell with explicit EMU offsets (9525 per pixel at 96 dpi).
+ const corner=(dx,dy)=>({nativeCol:col,nativeRow:row.number-1,nativeColOff:Math.round(dx*9525),nativeRowOff:Math.round(dy*9525)})
+ const id=sheet.workbook.addImage({base64:src,extension:src.includes('image/png')?'png':'jpeg'})
+ sheet.addImage(id,{tl:corner(x,y),br:corner(x+width,y+height),editAs:'oneCell'})
+}
+async function priceBook(rows=items){
+ if(!rows.length)return alert('请先录入商品')
  await savingPrice
  wait('正在导出价格表…')
+ await loadExcel()
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('商品价格表',{views:[{state:'frozen',ySplit:1,showGridLines:false}],pageSetup:{orientation:'portrait',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:1'}})
  const header=ws.addRow(['商品图片','拿货价（元）','款式','颜色','SKU'])
  header.height=32
  ;[19,20,25,18,22].forEach((n,i)=>ws.getColumn(i+1).width=n)
  const fill=argb=>({type:'pattern',pattern:'solid',fgColor:{argb}})
  header.eachCell((c,i)=>{c.fill=fill(i===2?'FF994019':'FF1D2528');c.font={name:'Microsoft YaHei',bold:true,size:11,color:{argb:'FFFFFFFF'}};c.alignment={vertical:'middle',horizontal:'center'}})
- for(const r of items){
+ for(const r of rows){
   const price=r.v[6].trim(),row=ws.addRow(['',price===''?null:Number.isFinite(Number(price))?Number(price):price,styleName(r),r.v[3],r.v[0]])
   row.height=88
   for(let i=1;i<=5;i++){
@@ -591,37 +707,76 @@ async function priceBook(){
    if(i===2){c.numFmt='"¥"#,##0.00';c.dataValidation={type:'decimal',operator:'greaterThanOrEqual',formulae:[0],allowBlank:true,showErrorMessage:true,error:'请输入非负价格'}}
   }
   const src=r.white||r.pic
-  if(src){let im=new Image();im.src=src;await im.decode();let k=100/Math.max(im.width,im.height),width=k*im.width,height=k*im.height
-   ws.addImage(wb.addImage({base64:src,extension:src.includes('image/png')?'png':'jpeg'}),{tl:{col:(1-width/133)/2,row:row.number-1+(1-height/117)/2},ext:{width,height},editAs:'oneCell'})}
+  if(src)await addProductImage(ws,row,0,src,100)
  }
- ws.autoFilter='A1:E'+(items.length+1)
- Phone.save(encode(new Uint8Array(await wb.xlsx.writeBuffer())))
+ ws.autoFilter='A1:E'+(rows.length+1)
+ await saveBook(wb)
 }
 
 async function exportBook(){
  if(!items.length)return idle('请先录入商品')
  wait('正在嵌入商品图片…')
+ await Promise.all([savingPrice,loadExcel()])
  let w=new ExcelJS.Workbook(),s=w.addWorksheet('商品清单',{views:[{state:'frozen',ySplit:1}]})
  const pair=items.some(r=>r.white);s.addRow(pair?['商品图片','AI 白底图',...headers.slice(1)]:headers);s.getRow(1).height=28;s.getRow(1).eachCell(c=>{c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF085749'}}})
- ;[18,...(pair?[18]:[]),26,26,15,13,18,15,12,20,35,14].forEach((v,i)=>{s.getColumn(i+1).width=v})
+ ;[18,...(pair?[18]:[]),26,26,15,13,18,15,12,20,35,14,25].forEach((v,i)=>{s.getColumn(i+1).width=v})
  for(let r of items){
- let row=s.addRow(['',...(pair?['']:[]),...r.v,r.ok?'已确认':'待确认']);row.height=88;row.eachCell(c=>c.alignment={vertical:'middle',wrapText:true})
- for(let [col,pic] of [[0,r.pic],[1,r.white]])if(pic){let im=new Image();im.src=pic;await im.decode();let scale=104/Math.max(im.width,im.height),width=im.width*scale,height=im.height*scale
- s.addImage(w.addImage({base64:pic,extension:pic.includes('image/png')?'png':'jpeg'}),{tl:{col,row:row.number-1},ext:{width,height},editAs:'oneCell'})}
+ let row=s.addRow(['',...(pair?['']:[]),...r.v,r.ok?'已确认':'待确认',r.style||'']);row.height=88;row.eachCell(c=>c.alignment={vertical:'middle',wrapText:true})
+ for(let [col,pic] of [[0,r.pic],[1,r.white]])if(pic)await addProductImage(s,row,col,pic,104)
  }
- s.autoFilter=(pair?'A1:L':'A1:K')+(items.length+1)
- Phone.save(encode(new Uint8Array(await w.xlsx.writeBuffer())))
+ s.autoFilter={from:'A1',to:{row:s.rowCount,column:s.columnCount}}
+ await saveBook(w)
 }
 async function importBook(data){
  wait('读取 Excel 图片和商品…')
- let w=new ExcelJS.Workbook();await w.xlsx.load(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))
- let s=w.worksheets[0],h=s.getRow(1).values.map(v=>String(v).trim()),pics={},whites={},rows=[],updates=new Map(),seen=new Set(items.map(r=>r.v[0])),skip=0
+ await Promise.all([savingPrice,loadExcel()])
+ const w=new ExcelJS.Workbook()
+ try{
+  const raw=atob(data),bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  await w.xlsx.load(bytes)
+ }catch{return idle('无法打开表格，请选择未加密的 .xlsx 文件。')}
+ if(!w.worksheets.length)return idle('没有可读取的工作表。')
+ let s=w.worksheets[0],h=s.getRow(1).values.map(v=>String(v).trim()),pics={},whites={},rows=[],updates=new Map(),existing=new Map(items.map(r=>[r.v[0],r])),seen=new Set(existing.keys()),skip=0
  if(!h.includes('商品名称')&&!h.includes('SKU'))return idle('首行需要有 商品名称 或 SKU 列')
  for(let a of s.getImages()){let f=w.getImage(a.imageId);if(/^(jpeg|jpg|png)$/i.test(f.extension))(h[a.range.tl.nativeCol+1]==='AI 白底图'?whites:pics)[a.range.tl.nativeRow+1]='data:image/'+(f.extension==='png'?'png':'jpeg')+';base64,'+encode(new Uint8Array(f.buffer))}
- s.eachRow((row,n)=>{if(n===1)return;let get=c=>h.indexOf(c)>0?row.getCell(h.indexOf(c)).text.trim():'',v=cols.map(get),id=uid();if(h.includes('拿货价（元）')){v[6]=get('拿货价（元）');v[1]=get('款式')}if(!v.some(Boolean)&&!pics[n])return;if(!v[0])v[0]='SP'+id;if(seen.has(v[0])){let old=items.find(r=>r.v[0]===v[0]);if(old&&!old.white&&whites[n]&&pics[n]&&old.pic===pics[n]&&!updates.has(old))updates.set(old,{...old,white:whites[n],ok:false});else skip++;return}seen.add(v[0]);rows.push({id,v,white:whites[n]||'',pic:pics[n]||'',ok:get('状态')==='已确认'&&!!v[1]})})
- if(updates.size){await storeAll([...updates.values()]);updates.forEach((next,old)=>Object.assign(old,next))} await append(rows);filter=0;$('query').value='';idle('导入 '+rows.length+' 件，补入白底图 '+updates.size+' 张，跳过重复 SKU '+skip+' 件')
+ let missingPrices=0
+ s.eachRow((row,n)=>{
+  if(n===1)return
+  const get=c=>{
+   const index=h.indexOf(c)
+   if(index<1)return ''
+   const cell=row.getCell(index)
+   // ExcelJS 4.4 returns an empty .text for a formula with a cached zero.
+   return cell.result===0?'0':cell.text.trim()
+  }
+  const v=cols.map(get),style=get('款式')
+  const priceCol=h.indexOf(h.includes('拿货价（元）')?'拿货价（元）':'采购价')
+  if(priceCol>0)v[6]=get(h[priceCol])
+  if(!h.includes('商品名称'))v[1]=style
+  if(!v.some(Boolean)&&!style&&!pics[n])return
+  if(!v[0])v[0]='SP'+uid()
+  if(seen.has(v[0])){
+   const old=existing.get(v[0])
+   if(old&&!old.white&&whites[n]&&pics[n]&&old.pic===pics[n]&&!updates.has(old))updates.set(old,{...old,white:whites[n],ok:false})
+   else skip++
+   return
+  }
+  if(priceCol>0&&row.getCell(priceCol).formula&&!v[6])missingPrices++
+  seen.add(v[0]);rows.push({v,style,white:whites[n]||'',pic:pics[n]||'',ok:get('状态')==='已确认'&&!!v[1]})
+ })
+ // IndexedDB is read in descending id order. Keep the sheet order after restart.
+ for(let i=rows.length-1;i>=0;i--)rows[i].id=uid()
+ if(updates.size){await storeAll([...updates.values()]);updates.forEach((next,old)=>Object.assign(old,next))}
+ await append(rows,!(h.includes('备注')&&h.includes('状态')))
+ filter=0;visibleCount=48;$('query').value=''
+ idle('导入 '+rows.length+' 件，补入白底图 '+updates.size+' 张，跳过重复 SKU '+skip+' 件'+
+  (missingPrices?'。有 '+missingPrices+' 行公式没有计算结果，请核对并补填价格。':''))
 }
-</script></html>
+</script>
+<script src="intro.js"></script>
+</body>
+</html>
 
 
 
