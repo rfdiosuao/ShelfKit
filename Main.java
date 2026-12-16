@@ -8,31 +8,112 @@ import android.graphics.*;
 import android.media.*;
 import android.webkit.*;
 import android.util.Base64;
+import android.util.Base64OutputStream;
 import java.io.*;
 import java.net.*;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 public class Main extends Activity {
- WebView w; Uri photo; String pending;
+ WebView w; Uri photo; File pending;
+ boolean pageReady;
+ Runnable deferredResult;
+ final ExecutorService videoWorker=Executors.newSingleThreadExecutor();
+ VideoReader video;
+ int videoSerial;
  protected void onCreate(Bundle b){
-  super.onCreate(b);getWindow().setStatusBarColor(0xffffffff);getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
-  w=new WebView(this);setContentView(w);
+  super.onCreate(b);
+  if(b!=null){
+   photo=b.getParcelable("capture");
+   String name=b.getString("export");
+   if(name!=null)pending=new File(getCacheDir(),name);
+  }
+  w=new WebView(this);w.setBackgroundColor(Color.TRANSPARENT);setContentView(w);
+  // A bare WebView consumes alert() and cancels confirm() without showing them.
+  w.setWebChromeClient(new WebChromeClient(){
+   public boolean onJsAlert(WebView view,String url,String message,JsResult result){
+    return prompt(message,result,false);
+   }
+   public boolean onJsConfirm(WebView view,String url,String message,JsResult result){
+    return prompt(message,result,true);
+   }
+   private boolean prompt(String message,JsResult result,boolean confirm){
+    if(isFinishing()||isDestroyed()){result.cancel();return true;}
+    AlertDialog.Builder box=new AlertDialog.Builder(Main.this).setMessage(message)
+     .setOnCancelListener(d->result.cancel())
+     .setPositiveButton("确定",(d,b)->result.confirm());
+    if(confirm)box.setNegativeButton("取消",(d,b)->result.cancel());
+    box.show();return true;
+   }
+  });
   WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(false);s.setAllowContentAccess(false);
   w.setWebViewClient(new WebViewClient(){
+   public void onPageFinished(WebView v,String url){
+    // Keep the launch drawable visible while the WebView is still blank.
+    v.postVisualStateCallback(0,new WebView.VisualStateCallback(){
+     public void onComplete(long id){
+      if(isDestroyed()||isFinishing())return;
+      v.setBackgroundColor(Color.WHITE);
+      getWindow().setBackgroundDrawableResource(android.R.color.white);
+     }
+    });
+   }
    public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}
    public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
-    String p=r.getUrl().getLastPathSegment();
-    try{if("ui.woff2".equals(p))return new WebResourceResponse("font/woff2",null,getAssets().open(p));if("index.html".equals(p)||"excel.js".equals(p))return new WebResourceResponse(p.endsWith("js")?"application/javascript":"text/html","UTF-8",getAssets().open(p));}catch(Exception ignored){}
+    Uri url=r.getUrl();
+    if("https".equals(url.getScheme())&&"shelf.invalid".equals(url.getHost())){
+     String p=url.getLastPathSegment(),mime=null;
+     switch(p==null?"":p){
+      case "ui.woff2":mime="font/woff2";break;
+      case "index.html":mime="text/html";break;
+      case "excel.js":case "intro.js":mime="application/javascript";break;
+      case "app.css":mime="text/css";break;
+      case "camera.webp":case "sample.webp":mime="image/webp";break;
+     }
+     if(mime!=null)try{return new WebResourceResponse(mime,mime.startsWith("image/")||mime.startsWith("font/")?null:"UTF-8",getAssets().open(p));}catch(IOException ignored){}
+    }
     return new WebResourceResponse("text/plain","UTF-8",null);
    }
   });
   w.addJavascriptInterface(new Bridge(),"Phone");w.loadUrl("https://shelf.invalid/index.html");
  }
  @Override public void onBackPressed(){w.evaluateJavascript("typeof goBack==='function' && goBack()",v->{if(!"true".equals(v))super.onBackPressed();});}
- void call(String code){w.post(()->w.evaluateJavascript(code,null));}
+ @Override protected void onSaveInstanceState(Bundle out){
+  super.onSaveInstanceState(out);
+  out.putParcelable("capture",photo);
+  // Only the cache filename travels through the activity state, never the workbook.
+  if(pending!=null)out.putString("export",pending.getName());
+ }
+ void discardExport(){
+  if(pending!=null){pending.delete();pending=null;}
+ }
+ @Override protected void onDestroy(){
+  stopVideo();videoWorker.shutdown();Shutter.release();
+  if(isFinishing())discardExport();
+  w.removeJavascriptInterface("Phone");
+  if(w.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)w.getParent()).removeView(w);
+  w.destroy();super.onDestroy();
+ }
+ void call(String code){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())w.evaluateJavascript(code,null);});}
  void fail(Exception e){call("problem("+JSONObject.quote(e.toString())+")");}
  class Bridge {
+  @JavascriptInterface public void ready(){
+   runOnUiThread(()->{
+    if(isDestroyed()||isFinishing())return;
+    pageReady=true;
+    if(deferredResult!=null){
+     Runnable action=deferredResult;deferredResult=null;
+     action.run();
+    }
+   });
+  }
+  @JavascriptInterface public void shutter(){runOnUiThread(()->Shutter.play(Main.this));}
+  @JavascriptInterface public void nextFrame(int token,int index){runOnUiThread(()->{if(video!=null&&video.id==token)video.request(index);});}
+  @JavascriptInterface public void stopVideo(int token){runOnUiThread(()->{if(video!=null&&video.id==token)Main.this.stopVideo();});}
   @JavascriptInterface public void pick(int n){runOnUiThread(()->{try{
+   if(isDestroyed()||isFinishing())return;
+   Main.this.stopVideo();
    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(n==2?"image/*":n==3?"video/*":"*/*");
    if(n==1){
     ContentValues v=new ContentValues();v.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
@@ -42,8 +123,29 @@ public class Main extends Activity {
    }
    if(n==5)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,"扫货册-"+System.currentTimeMillis()+".xlsx");
    startActivityForResult(i,n);
-  }catch(Exception e){fail(e);}});}
-  @JavascriptInterface public void save(String data){pending=data;pick(5);}
+  }catch(Exception e){if(n==5)discardExport();fail(e);}});}
+  @JavascriptInterface public void save(String data){
+   // The system document picker can outlive this activity or its entire process.
+   // Decode on a worker and release the large JS string before waiting for it.
+   new Thread(()->{
+    File cache=null;
+    try{
+     cache=File.createTempFile("shelfkit-", ".xlsx",getCacheDir());
+     try(OutputStream out=new FileOutputStream(cache)){
+      for(int i=0;i<data.length();i+=65536)
+       out.write(Base64.decode(data.substring(i,Math.min(i+65536,data.length())),Base64.DEFAULT));
+     }
+     File book=cache;
+     runOnUiThread(()->{
+      if(isFinishing()||isDestroyed()){book.delete();return;}
+      discardExport();pending=book;pick(5);
+     });
+    }catch(Exception e){
+     if(cache!=null)cache.delete();
+     fail(e);
+    }
+   }).start();
+  }
   @JavascriptInterface public void white(String token,String endpoint,String key,String pic,String prompt){
    new Thread(()->{
     HttpsURLConnection c=null;
@@ -64,25 +166,27 @@ public class Main extends Activity {
      if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
      String raw=new JSONObject(new String(read(c.getInputStream()),"UTF-8")).getJSONArray("data").getJSONObject(0).getString("b64_json");
      byte[] bytes=Base64.decode(raw,0);
-     Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),(d,info,source)->{
-      int x=info.getSize().getWidth(),y=info.getSize().getHeight();double f=Math.min(1,850.0/Math.max(x,y));d.setTargetSize((int)(x*f),(int)(y*f));d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-     });
-     ByteArrayOutputStream out=new ByteArrayOutputStream();b.compress(Bitmap.CompressFormat.JPEG,92,out);b.recycle();
-     call("whiteDone("+JSONObject.quote(token)+",'data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),2)+"','')");
+     Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),(d,info,source)->resize(d,info,850));
+     call("whiteDone("+JSONObject.quote(token)+",'"+jpeg(b,92)+"','')");
     }catch(Exception e){call("whiteDone("+JSONObject.quote(token)+",'',"+JSONObject.quote(e.toString())+")");}
     finally{if(c!=null)c.disconnect();}
    }).start();
   }
   @JavascriptInterface public void ai(String endpoint,String key,String body){
-   new Thread(()->{try{
-    HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint).openConnection();
-    c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);c.setDoOutput(true);
-    c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Authorization","Bearer "+key);
-    try(OutputStream o=c.getOutputStream()){o.write(body.getBytes("UTF-8"));}
-    if(c.getResponseCode()!=200)throw new IOException("模型接口 HTTP "+c.getResponseCode());
-    String result=new JSONObject(new String(read(c.getInputStream()),"UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
-    call("answer("+JSONObject.quote(result)+")");c.disconnect();
-   }catch(Exception e){fail(e);}}).start();
+   new Thread(()->{
+    HttpsURLConnection c=null;
+    try{
+     c=(HttpsURLConnection)new URL(endpoint).openConnection();
+     c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);c.setDoOutput(true);
+     c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Authorization","Bearer "+key);
+     byte[] payload=body.getBytes("UTF-8");c.setFixedLengthStreamingMode(payload.length);
+     try(OutputStream o=c.getOutputStream()){o.write(payload);}
+     if(c.getResponseCode()!=200)throw new IOException("模型接口 HTTP "+c.getResponseCode());
+     String result=new JSONObject(new String(read(c.getInputStream()),"UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
+     call("answer("+JSONObject.quote(result)+")");
+    }catch(Exception e){fail(e);}
+    finally{if(c!=null)c.disconnect();}
+   }).start();
   }
  }
  byte[] read(InputStream in)throws Exception{
@@ -90,27 +194,109 @@ public class Main extends Activity {
    byte[] buf=new byte[32768];int k;while((k=i.read(buf))!=-1){o.write(buf,0,k);if(o.size()>24000000)throw new IOException("文件超过 24 MB");}return o.toByteArray();
   }
  }
- void frame(Bitmap b,boolean last){
-  if(b==null)return;
-  ByteArrayOutputStream o=new ByteArrayOutputStream();b.compress(Bitmap.CompressFormat.JPEG,93,o);b.recycle();
-  call("receive('data:image/jpeg;base64,"+Base64.encodeToString(o.toByteArray(),2)+"',"+last+")");
+ void resize(ImageDecoder decoder,ImageDecoder.ImageInfo info,int limit){
+  int x=info.getSize().getWidth(),y=info.getSize().getHeight();
+  double f=Math.min(1,limit/(double)Math.max(x,y));
+  decoder.setTargetSize(Math.max(1,(int)(x*f)),Math.max(1,(int)(y*f)));
+  decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+ }
+ String jpeg(Bitmap b,int quality)throws IOException{
+  ByteArrayOutputStream bytes=new ByteArrayOutputStream();
+  try(Base64OutputStream encoded=new Base64OutputStream(bytes,Base64.NO_WRAP)){
+   if(!b.compress(Bitmap.CompressFormat.JPEG,quality,encoded))throw new IOException("图片编码失败");
+  }finally{b.recycle();}
+  return "data:image/jpeg;base64,"+bytes.toString("US-ASCII");
+ }
+ void stopVideo(){
+  if(video==null)return;
+  VideoReader old=video;video=null;old.cancelled=true;
+  videoWorker.execute(old::close);
+ }
+ // Decode only when the previous frame has been processed. The retriever is
+ // created, used and released on the same worker, including on early exit.
+ class VideoReader {
+  final int id=++videoSerial;
+  final Uri uri;
+  int expected=0; // UI thread only; -1 while a request is in flight.
+  volatile boolean cancelled;
+  MediaMetadataRetriever reader;
+  long ms;
+  int count;
+  VideoReader(Uri source){uri=source;}
+  void request(int index){
+   if(index<0||index!=expected)return;
+   expected=-1;
+   videoWorker.execute(()->{
+    if(cancelled)return;
+    try{
+     if(reader==null){
+      reader=new MediaMetadataRetriever();reader.setDataSource(Main.this,uri);
+      ms=Long.parseLong(reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+      count=(int)Math.min(12,1+ms/1800);
+     }
+     for(int i=index;i<count&&!cancelled;i++){
+      long timeUs=(long)((i+0.5)*ms*1000/count);
+      Bitmap frame=reader.getScaledFrameAtTime(timeUs,MediaMetadataRetriever.OPTION_CLOSEST,1800,1800);
+      if(frame==null)continue;
+      if(cancelled){frame.recycle();return;}
+      deliver(i+1,"receiveVideo("+id+","+i+","+count+",'"+jpeg(frame,93)+"')");
+      return;
+     }
+     deliver(-1,"endVideo()");
+    }catch(Exception e){deliver(-1,"idle('无法读取视频，请更换视频或导入照片。已录入的商品会保留。')");}
+   });
+  }
+  void deliver(int next,String code){
+   runOnUiThread(()->{
+    if(video!=this)return;
+    expected=next;
+    if(next<0||next>=count)stopVideo();
+    call(code);
+   });
+  }
+  void close(){if(reader!=null)try{reader.release();}catch(Exception ignored){}}
  }
  protected void onActivityResult(int n,int result,Intent data){
   super.onActivityResult(n,result,data);
-  if(result!=RESULT_OK){pending=null;call("idle()");return;}
+  if(n<1||n>5)return;
+  // Activity recreation can deliver the result before IndexedDB opens.
+  if(!pageReady){deferredResult=()->acceptResult(n,result,data);return;}
+  acceptResult(n,result,data);
+ }
+ void acceptResult(int n,int result,Intent data){
+  if(result!=RESULT_OK){
+   if(n==5)discardExport();
+   if(n==1)photo=null;
+   call("idle()");return;
+  }
+  Uri u=n==1?photo:(data==null?null:data.getData());
+  if(n==1)photo=null;
+  if(u==null){
+   if(n==5)discardExport();
+   call("idle('没有拿到文件，请重新选择。')");return;
+  }
+  call("wait('正在处理文件…')");
+  if(n==3){
+   stopVideo();video=new VideoReader(u);video.request(0);return;
+  }
+  File book=n==5?pending:null;
+  if(n==5)pending=null;
   new Thread(()->{try{
-   Uri u=n==1?photo:data.getData();
-   if(n==5){try(OutputStream o=getContentResolver().openOutputStream(u,"wt")){o.write(Base64.decode(pending,0));}pending=null;call("idle('已保存 Excel')");}
+   if(n==5){
+    if(book==null||!book.isFile())throw new IOException("临时文件已被清理，请重新导出表格");
+    try(InputStream in=new FileInputStream(book);
+        OutputStream o=getContentResolver().openOutputStream(u,"wt")){
+     if(o==null)throw new IOException("无法写入，请更换保存位置");
+     byte[] chunk=new byte[65536];
+     for(int len;(len=in.read(chunk))!=-1;)o.write(chunk,0,len);
+    }
+    call("idle('已保存 Excel')");
+   }
    else if(n==4)call("importBook('"+Base64.encodeToString(read(getContentResolver().openInputStream(u)),2)+"')");
-   else if(n==3){
-    MediaMetadataRetriever m=new MediaMetadataRetriever();
-    try{m.setDataSource(this,u);long ms=Long.parseLong(m.extractMetadata(9));int count=(int)Math.min(12,1+ms/1800);
-     for(int j=0;j<count;j++){Bitmap b=m.getScaledFrameAtTime((long)((j+0.5)*ms*1000/count),MediaMetadataRetriever.OPTION_CLOSEST,1800,1800);frame(b,false);}
-     call("beginScan()");
-    }finally{m.release();}
-   }else frame(ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),u),(decoder,info,src)->{
-    int x=info.getSize().getWidth(),y=info.getSize().getHeight();double f=Math.min(1,3000.0/Math.max(x,y));decoder.setTargetSize((int)(x*f),(int)(y*f));decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
-   }),true);
-  }catch(Exception e){fail(e);}}).start();
+   else{
+    Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),u),(d,info,src)->resize(d,info,3000));
+    call("receive('"+jpeg(b,93)+"')");
+   }
+  }catch(Exception e){fail(e);}finally{if(book!=null)book.delete();}}).start();
  }
 }

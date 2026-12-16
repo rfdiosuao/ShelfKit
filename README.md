@@ -1,52 +1,110 @@
-# 扫货册 ShelfKit
+<h1 align="center">
+  <img src="docs/cover.webp" width="100%" alt="扫货册 ShelfKit · 拍一排货，做一张带图价格表">
+</h1>
 
-拍一排商品，填拿货价，导出带图 Excel。适用于 Android 10 及以上。
+<p align="center">
+  <img src="docs/badges.svg" width="480" alt="Android 10 及以上 · 离线录入 · Excel XLSX · AI 可选 · MIT 开源">
+</p>
 
-[项目官网](https://rfdiosuao.github.io/ShelfKit/) · [下载 APK](https://github.com/rfdiosuao/ShelfKit/releases/latest/download/ShelfKit.apk) · [所有版本](https://github.com/rfdiosuao/ShelfKit/releases) · [反馈问题](https://github.com/rfdiosuao/ShelfKit/issues)
+<p align="center">
+  <strong><a href="https://github.com/rfdiosuao/ShelfKit/releases/latest/download/ShelfKit.apk">下载 APK</a></strong>
+  · <a href="https://rfdiosuao.github.io/ShelfKit/#demo">在线试填</a>
+  · <a href="https://github.com/rfdiosuao/ShelfKit/releases">发布记录</a>
+  · <a href="https://github.com/rfdiosuao/ShelfKit/issues">反馈问题</a>
+</p>
 
-## 第一次使用
+在档口拍了几十张照片，回去却记不清哪件货报了什么价？**扫货册把商品图、拿货价、款式和颜色放在同一行。** 现场只来得及拍照也没关系，回来再从相册选图、补价、导出 Excel。
 
-1. 在手机相机里录一段 10 到 20 秒的货架视频。正对商品，慢慢移动，拍清提手和边缘。也可以在扫货册里直接拍照。
-2. 打开扫货册，点「导入照片、视频或表格」，选「手机视频」。未配置模型时，在画面上拖出框，点「录入选区」，同一帧能连续录入多件。配置视觉模型后，应用会自动识别款式、颜色并裁图。
-3. 录入结束会打开价格表。在浅黄色格子填拿货价，点款式或颜色可以修改。点右上角「导出 Excel」选择保存位置。商品库里的「填价」可随时回到这张表。
+手动录入不需要账号、网络或 API Key。下载按钮指向最近一次正式发布，本页截图和说明以当前分支为准。
 
-每段视频均匀抽取最多 12 帧。遮挡、模糊和重复画面可能导致错识别、漏识别或重复记录。应用会对部分相同属性的商品标记疑似重复，请自行核对。
+## 第一次用，先试一件
+
+点首页右上角的 **新手教程**，选一只包、填个价格，再点 **保存示例表**。得到的是一份可以打开的 `.xlsx` 文件，练习商品不会混进你的商品库。教程随时可以跳过或重来。
+
+<img src="docs/screens.webp" width="100%" alt="先在货架照片上框选绿色链条包，再给三件商品填价，最后回到商品库核对图片和资料">
+
+### 用自己的照片做一张表
+
+1. **拍一排货。** 点小相机或「拍照录入」。手机里已有素材，就点「导入照片、视频或表格」。
+2. **一件一框。** 在画面上拖出一个框，点「录入选区」。同一张照片能接着框下一件。只有一件时，直接点「录入整图」。
+3. **填价发给同事。** 点「完成」，在浅黄色格子填拿货价。点款式、颜色可以修改，按回车跳到下一件。点「导出 Excel」选保存位置。
+
+> **拍视频的小窍门**　正对一排商品，慢慢移动 10 到 20 秒，让边缘和提手完整入镜。每段视频最多均匀抽取 12 帧，手动录入时点「下一帧」继续。遇到遮挡、重复画面或「疑似重复」标记，请对照实物核实。
+
+## 要发价格表，还是备份商品库？
+
+| 你想做的事 | 在哪里点 | 文件里有什么 |
+| --- | --- | --- |
+| 发给采购或同事 | 商品库 → 填价 → 导出 Excel | 图片、拿货价、款式、颜色和 SKU。有白底图时优先使用白底图 |
+| 换手机、重装前备份 | 商品库 → Excel → 导出全部 | 原始裁图、已有白底图、商品资料、款式、供应商、备注和确认状态 |
+| 接着整理旧表 | 首页 → 导入照片、视频或表格 → Excel 表格 | 读取首个工作表，保留原有商品，不批量覆盖同 SKU 的价格 |
+
+- **价格可以先留空。** 0 元会作为数字保留。导入含公式的表格前，建议先在表格软件中计算并保存，或把价格列粘贴为数值。
+- **导入限制。** 选择未加密的 `.xlsx` 文件，大小不超过 24 MB。第一行需要有「商品名称」或「SKU」，图片支持按行锚定的 JPEG 和 PNG。大于 24 MB 的导出表可在电脑打开，无法直接导回应用。
+- **重复 SKU。** 通常跳过。手机里缺白底图、表内原图又与手机原图完全相同时，可以补入白底图。恢复备份后先核对图片和件数，再处理旧设备。
+
+<details>
+<summary><strong>常用操作与数据安全</strong></summary>
+
+- **找一件货**　打开商品库，输入商品名、款式、颜色或 SKU，也能只看「待确认」或「已确认」。点商品可以补充规格、材质、供应商和备注。
+- **安静启动**　首页右上角「设置」可以关闭启动快门声。开启时仍遵循手机静音、振动和勿扰设置。启动动画可以点按跳过，也会遵循系统的减少动态效果偏好。
+- **保护本地数据**　商品和图片保存在应用本地。卸载、清除数据或换机前请「导出全部」。完整表中可能含供应商和采购价，分享前请核对。
+- **区分安装包**　正式版包名为 `cn.shelfkit.app`，调试版为 `cn.shelfkit.scan`，两者数据独立。早期测试包可能与调试版同包名。签名不同无法直接覆盖，先备份再换版本。
+
+</details>
 
 ## 可选的 AI 功能
 
-在首页右上角设置服务商提供的完整 HTTPS 地址，例如 <code>https://api.example.com/v1/chat/completions</code>，并填写视觉模型 ID 和 API Key。示例域名不可直接使用。接口需支持 OpenAI 兼容的聊天格式、内联 image_url 和 JSON 文本输出。电脑上的 localhost 不代表手机可访问的地址。
+在首页打开 **设置 → 模型设置（可选）**。填入服务商提供的完整 HTTPS 地址、视觉模型 ID 和 API Key。只想手动框选时留空即可。
 
-- **识别商品**。每张照片或视频抽帧单独请求，返回相对于图片宽高归一化到 0–1000 的边框、款式、颜色等属性。价格由用户填写。
-- **生成白底图**。从商品库点「白底图」或打开单件商品操作。服务商还需在同一地址前缀提供 /images/edits，支持 gpt-image-2.5、multipart 图片输入和 b64_json 输出。模型名称由服务商定义，部分接口不支持。
-- **选择风格**。「电商棚拍」可以补全形状和调整视角，「保留原貌」尽量贴近原图。请对照实物核实配件、标识和颜色。批量生成最多同时请求 3 张，已生成的会跳过。自动出图开关每次启动默认关闭。
+| 功能 | 怎么用 | 先了解这些 |
+| --- | --- | --- |
+| 自动识别 | 配置好模型后拍照或选视频 | 每张照片或抽帧单独请求，尝试提取商品位置、款式和颜色。拿货价由你填写，识别失败可改为手动框选 |
+| 生成白底图 | 在商品库点「白底图」，或打开单件商品 | 「保留原貌」尽量贴近实拍，「电商棚拍」会调整角度、补全轮廓。请核对颜色、标识和配件 |
+| 批量处理 | 预览待处理数量后点生成 | 最多同时请求 3 张，跳过已有白底图的商品。「扫描后自动生成白底图」每次启动默认关闭 |
 
-## 数据与备份
+**传输与费用**　使用 AI 时，相应照片、视频抽帧或裁图会发送给你配置的服务商，可能按请求计费。应用保存接口地址和模型名，密钥只在当前页面运行期间使用。请勿把密钥写进网址、截图或问题反馈。
 
-商品记录和图片保存在应用本地。调用 AI 时，照片、抽帧或裁图会发给你选择的服务商，可能产生费用。应用保存服务地址与模型名，密钥仅在当前页面运行期间使用。不要把密钥放进地址、截图或问题反馈中。
+<details>
+<summary><strong>服务商接口需要支持什么？</strong></summary>
 
-「填价」导出精简价格表。要保留备注、供应商、确认状态及原图与白底图，请在商品库选择「Excel → 导出全部」。导入首个工作表，文件上限 24 MB，支持按行锚定的 JPEG、PNG。重复 SKU 通常跳过，原图一致时可补入缺失的白底图。导入不会批量覆盖手机里已有的价格。
+识别地址示例为 `https://api.example.com/v1/chat/completions`，请替换为手机可访问的真实地址。示例域名不能直接使用，手机上的 `localhost` 也不会指向电脑。
 
-公开发行包名为 `cn.shelfkit.app`，与早期测试包 `cn.shelfkit.scan` 并存。换版本时先在旧应用导出全部，再在新版导入。卸载前请备份。
+- 视觉接口需兼容 OpenAI 聊天格式，支持内联 `image_url` 和 JSON 文本输出。商品框的横纵坐标按图片宽高分别归一化到 0–1000。
+- 白底图功能在同一前缀下调用 `/images/edits`，请求模型名为 `gpt-image-2.5`，需要 multipart 图片输入与 `b64_json` 输出。不同服务商的模型名和支持范围可能不同。
+
+</details>
 
 ## 本地开发
 
-使用 Windows、PowerShell 7、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。设置 ANDROID_HOME，并将 JDK 的 bin 目录加入 PATH。在仓库根目录执行
+Windows 上准备 PowerShell 7、JDK 17、Android SDK Platform 35 和 Build Tools 35.0.0。设置 `ANDROID_HOME`，把 JDK 的 `bin` 加入 `PATH`，然后在仓库根目录运行
 
 ```powershell
 ./build.ps1
 ```
 
-调试包为 ShelfKit-debug.apk。独立发行时准备自己的单密钥签名库，通过环境变量 SHELFKIT_KEYSTORE 和 SHELFKIT_STORE_PASS 指定路径与密码，然后执行 `./build.ps1 -Release`。生成的 ShelfKit.apk 使用你自己的签名，不能直接覆盖其他签名的同包名应用。
-
-前端回归测试需要 Python 和本机 Chrome，不调用付费服务。
+输出为 `ShelfKit-debug.apk`。前端回归测试使用本机 Chrome、Python 和模拟接口，不需要付费服务。
 
 ```powershell
 python -m pip install playwright pillow
 python test.py
+python test_ui.py
 ```
 
-Main.java 负责相机、选取文件、视频抽帧和网络请求。assets/index.html 包含本地界面、IndexedDB 数据和 Excel 处理。docs 是 GitHub Pages 静态站点。
+<details>
+<summary><strong>代码入口与独立签名</strong></summary>
+
+| 文件 | 职责 |
+| --- | --- |
+| [Main.java](Main.java) · [Shutter.java](Shutter.java) | Android 系统相机、文件选择、按需抽帧、网络请求和本地快门声 |
+| [assets/index.html](assets/index.html) | 商品录入、IndexedDB、核对与 Excel 读写 |
+| [assets/app.css](assets/app.css) · [assets/intro.js](assets/intro.js) | 界面样式、启动动效和新手练习 |
+| [docs](docs/) | GitHub Pages 静态页面和可导出 Excel 的样例 |
+
+独立发行时准备自己的单密钥签名库，通过环境变量 `SHELFKIT_KEYSTORE` 和 `SHELFKIT_STORE_PASS` 指定路径与密码，运行 `./build.ps1 -Release`，生成 `ShelfKit.apk`。请勿提交签名库或密钥。自行签名的 APK 无法覆盖其他签名的同包名应用。
+
+</details>
 
 ## 许可
 
-原创代码采用 [MIT](LICENSE)。[ExcelJS 4.4.0](https://github.com/exceljs/exceljs) 使用 [MIT 许可](assets/LICENSE)，[Noto Sans SC 字体子集](https://github.com/google/fonts/tree/main/ofl/notosanssc) 使用 [OFL 1.1](assets/OFL.txt)。AI 服务和模型不随代码分发。
+原创代码采用 [MIT](LICENSE)。[ExcelJS 4.4.0](https://github.com/exceljs/exceljs) 使用 [MIT 许可](assets/LICENSE)，[Noto Sans SC 字体子集](https://github.com/google/fonts/tree/main/ofl/notosanssc) 使用 [OFL 1.1](assets/OFL.txt)。模型与 AI 服务不随代码分发。
