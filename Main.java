@@ -65,13 +65,15 @@ public class Main extends Activity {
     if("https".equals(url.getScheme())&&"shelf.invalid".equals(url.getHost())){
      String p=url.getLastPathSegment(),mime=null;
      switch(p==null?"":p){
+      case "bags.mp4":mime="video/mp4";break;
+      case "bag1.jpg":case "bag2.jpg":case "bag3.jpg":mime="image/jpeg";break;
       case "ui.woff2":mime="font/woff2";break;
       case "index.html":mime="text/html";break;
       case "excel.js":case "intro.js":mime="application/javascript";break;
       case "app.css":mime="text/css";break;
       case "camera.webp":case "sample.webp":mime="image/webp";break;
      }
-     if(mime!=null)try{return new WebResourceResponse(mime,mime.startsWith("image/")||mime.startsWith("font/")?null:"UTF-8",getAssets().open(p));}catch(IOException ignored){}
+     if(mime!=null)try{return new WebResourceResponse(mime,mime.startsWith("video/")||mime.startsWith("image/")||mime.startsWith("font/")?null:"UTF-8",getAssets().open(p));}catch(IOException ignored){}
     }
     return new WebResourceResponse("text/plain","UTF-8",null);
    }
@@ -121,6 +123,7 @@ public class Main extends Activity {
     if(photo==null)throw new IOException("无法创建照片");
     i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,photo).addFlags(3);
    }
+   if(n==6)i=new Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_DURATION_LIMIT,20);
    if(n==5)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,"扫货册-"+System.currentTimeMillis()+".xlsx");
    startActivityForResult(i,n);
   }catch(Exception e){if(n==5)discardExport();fail(e);}});}
@@ -258,7 +261,7 @@ public class Main extends Activity {
  }
  protected void onActivityResult(int n,int result,Intent data){
   super.onActivityResult(n,result,data);
-  if(n<1||n>5)return;
+  if(n<1||n>6)return;
   // Activity recreation can deliver the result before IndexedDB opens.
   if(!pageReady){deferredResult=()->acceptResult(n,result,data);return;}
   acceptResult(n,result,data);
@@ -276,7 +279,7 @@ public class Main extends Activity {
    call("idle('没有拿到文件，请重新选择。')");return;
   }
   call("wait('正在处理文件…')");
-  if(n==3){
+  if(n==3||n==6){
    stopVideo();video=new VideoReader(u);video.request(0);return;
   }
   File book=n==5?pending:null;

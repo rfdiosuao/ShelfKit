@@ -28,19 +28,37 @@
    <span id="wordmark" aria-hidden="true">扫货册<span>ShelfKit</span></span>
   </button>
   <h2>拍一排货，做一张表</h2>
-  <p id="lead">框选商品，填好拿货价，导出带图 Excel。</p>
+  <p id="lead">示例免设置 · 拍自己的货可手动框选或接入 AI</p>
  </div>
  <div id="actions">
-  <button class="dark" onclick="pick(1)"><i data-icon="camera"></i>拍照录入</button>
-  <button onclick="$('source').showModal()"><i data-icon="photo"></i>导入照片、视频或表格</button>
+  <button class="dark" id="tryVideo"><i data-icon="video"></i>用箱包视频试一遍</button>
+  <button id="record" onclick="pick(6)"><i data-icon="video"></i>录视频</button>
+  <button onclick="$('source').showModal()"><i data-icon="photo"></i>导入文件</button>
  </div>
  <button id="library" onclick="catalog(true)"><i data-icon="grid"></i>商品库<span id="summary"></span><i data-icon="next"></i></button>
 </section>
 <dialog id="source">
  <h2>选择来源</h2>
  <button class="choice" onclick="this.parentElement.close();pick(2)"><i data-icon="photo"></i><span>相册照片<small>一张照片可以录入多件商品</small></span><i data-icon="next"></i></button>
- <button class="choice" onclick="this.parentElement.close();pick(3)"><i data-icon="video"></i><span>手机视频<small>自动抽帧，逐张框选</small></span><i data-icon="next"></i></button>
+ <button class="choice" onclick="this.parentElement.close();pick(3)"><i data-icon="video"></i><span>手机视频<small>自动抽帧，可手动框选或用 AI 识别</small></span><i data-icon="next"></i></button>
  <button class="choice" onclick="this.parentElement.close();pick(4)"><i data-icon="sheet"></i><span>Excel 表格<small>导入 .xlsx 文件，重复 SKU 跳过</small></span><i data-icon="next"></i></button>
+</dialog>
+<dialog id="trial" aria-labelledby="trialTitle">
+ <h2 id="trialTitle">拍一排包，看看怎么出表</h2>
+ <div id="watchBag">
+  <video muted playsinline id="bagClip"></video>
+  <p>对准货架，慢慢横移。播完自动展示预先整理的示例表。</p>
+  <button id="skipClip">直接看表</button>
+ </div>
+ <div id="bagSheet" hidden>
+  <p>款式和颜色已填好，点黄色格子填拿货价（元）。</p>
+  <div id="bagRows"></div>
+  <button id="fillBags">帮我试填价格</button>
+  <div id="bagFooter">
+   <p id="trialNote" role="status"></p>
+   <button class="dark" id="saveBags">导出 Excel</button>
+  </div>
+ </div>
 </dialog>
 <dialog id="guide" aria-labelledby="guideHeading">
  <div class="top"><h2 id="guideHeading">新手教程<span id="guideCount"></span></h2><button id="skipGuide" onclick="dismiss($('guide'))">跳过</button></div>
@@ -100,7 +118,7 @@
  <h2>设置</h2>
  <label class="line"><span>启动快门声<small>遵循手机的静音和勿扰设置</small></span><input id="soundOn" type="checkbox" role="switch" aria-label="启动快门声"></label>
  <details id="aiOptions">
-  <summary>模型设置（可选）</summary>
+  <summary>自带第三方 AI（可选）</summary>
   <p>留空就能手动框选。启用识别后，照片和视频抽帧会发给你的服务商，可能产生费用。密钥只在本次运行中使用。</p>
   <label>完整接口地址<input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1/chat/completions"></label>
   <label>视觉模型<input id="model" placeholder="填写服务商提供的模型 ID"></label>
@@ -272,7 +290,7 @@ function queueSearch(){
  searchFrame=requestAnimationFrame(render)
 }
 function render(){
- $('lead').textContent=secret?'自动识别款式和颜色，填价后导出带图 Excel。':'框选商品，填好拿货价，导出带图 Excel。'
+ $('lead').textContent=secret?'自动识别款式和颜色，填价后导出带图 Excel。':'示例免设置 · 拍自己的货可手动框选或接入 AI'
  const pending=items.reduce((n,r)=>n+Number(!r.ok),0)
  $('summary').textContent=pending?pending+' 件待确认':items.length+' 件'
  $('summary').className=pending?'pending':''
@@ -366,6 +384,7 @@ function resetScan(){
 }
 function idle(t=''){
  $('busy').close()
+ if($('trial').open){$('trialNote').textContent=t||'已取消保存，可以重新导出。';return}
  if($('guide').open){$('guideNote').textContent=t||'已取消保存，可以重新导出。';return}
  if($('pricing').open&&t)$('priceFeedback').textContent=t
  $('notice').textContent=t

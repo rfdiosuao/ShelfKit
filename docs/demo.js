@@ -5,9 +5,10 @@ root.onpointermove=e=>{
  shell.style.transform='rotate('+(14*((e.clientX-b.left)/b.width-.5))+'deg) translateY('+((e.clientY-b.top)/b.height-.5)*12+'px)'
 }
 root.onpointerleave=()=>shell.style.transform=''
-const samples=[['手提包','橙色'],['单肩包','雾蓝色'],['链条包','松绿色']]
-const shelf=new Image()
-shelf.src='sample.webp'
+const samples=[['绗缝手提包','米杏色'],['手提包','棕色'],['蝴蝶结手提包','红色']]
+const walk=document.querySelector('#walk')
+document.querySelectorAll('a[href="#demo"]').forEach(a=>a.onclick=()=>walk.play().catch(()=>{}))
+walk.onended=()=>{if(!document.activeElement.matches('input')&&walk.getBoundingClientRect().bottom>0)document.querySelector('.sheet').scrollIntoView({block:'center'})}
 const rows=samples.map(([style,color],i)=>{
  const row=document.createElement('div')
  row.className='row'
@@ -19,16 +20,11 @@ const rows=samples.map(([style,color],i)=>{
  document.querySelector('#rows').append(row)
  return {img,input,style,color,sku:'DEMO-0'+(i+1)}
 })
-const ready=shelf.decode().then(()=>{
- const crop=document.createElement('canvas')
- crop.width=shelf.naturalWidth/3;crop.height=Math.round(shelf.naturalHeight*.7)
- const ctx=crop.getContext('2d')
- rows.forEach(({img},i)=>{
-  ctx.drawImage(shelf,i*crop.width,shelf.naturalHeight*.15,crop.width,crop.height,0,0,crop.width,crop.height)
-  img.src=crop.toDataURL('image/jpeg',.92)
- })
- return Promise.all(rows.map(({img})=>img.decode())).then(()=>true)
-}).catch(()=>{document.querySelector('#msg').textContent='样图加载失败，请刷新页面。';return false})
+const ready=Promise.all(rows.map(async({img},i)=>{
+ const b=await (await fetch('bag'+(i+1)+'.jpg')).blob()
+ img.src=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)})
+ await img.decode()
+})).then(()=>true).catch(()=>{document.querySelector('#msg').textContent='样图加载失败，请刷新页面。';return false})
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
  const button=e.target.querySelector('button'),msg=document.querySelector('#msg')

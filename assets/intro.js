@@ -146,3 +146,53 @@ $('guide').addEventListener('close',()=>{
  $('tryPrice').value=''
 })
 launchCamera()
+
+;(()=>{
+ const dialog=$('trial'),clip=$('bagClip'),sheet=$('bagSheet'),note=$('trialNote')
+ const rows=[['绗缝手提包','米杏色'],['手提包','棕色'],['蝴蝶结手提包','红色']].map(([style,color],i)=>{
+  const label=document.createElement('label')
+  label.innerHTML='<img alt=""><span>'+style+'<small>'+color+'</small></span><input inputmode="decimal" placeholder="填价格">'
+  $('bagRows').append(label)
+  return {style,v:['VIDEO-0'+(i+1),color+style,'箱包',color,'','','','',''],input:label.lastChild,img:label.firstChild}
+ })
+ function showSheet(){
+  if(!dialog.open||!sheet.hidden)return
+  clip.pause()
+  $('watchBag').hidden=true
+  sheet.hidden=false
+  $('trialTitle').textContent='3 款包，填价就能导出'
+  dialog.scrollTop=0
+ }
+ clip.onended=clip.onerror=$('skipClip').onclick=showSheet
+ dialog.addEventListener('close',()=>clip.pause())
+ $('tryVideo').onclick=()=>{
+  sheet.hidden=true
+  $('watchBag').hidden=false
+  $('trialTitle').textContent='拍一排包，看看怎么出表'
+  note.textContent='离线示例，不会存入商品库。'
+  rows.forEach((r,i)=>{r.img.src='bag'+(i+1)+'.jpg'})
+  dialog.showModal()
+  clip.muted=true
+  clip.src='bags.mp4'
+  clip.play().catch(e=>{if(e.name!=='AbortError')showSheet()})
+ }
+ $('fillBags').onclick=()=>rows.forEach((r,i)=>{if(!r.input.value.trim())r.input.value=[88,68,98][i]})
+ $('saveBags').onclick=async function(){
+  for(const r of rows){
+   r.v[6]=r.input.value.trim()
+   if(r.v[6]&&!validPrice(r.v[6])){note.textContent='价格请填数字，最多两位小数。';r.input.focus();return}
+  }
+  if(!rows.some(r=>r.v[6])){note.textContent='先填一个价格，或点「帮我试填价格」。';return}
+  this.disabled=true
+  try{
+   await Promise.all(rows.map(async r=>{
+    await r.img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=r.img.naturalWidth;canvas.height=r.img.naturalHeight
+    canvas.getContext('2d').drawImage(r.img,0,0)
+    r.pic=canvas.toDataURL('image/jpeg',.94)
+   }))
+   await priceBook(rows)
+  }catch{idle('导出失败，请重试。')}finally{this.disabled=false}
+ }
+})()

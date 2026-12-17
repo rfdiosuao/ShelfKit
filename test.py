@@ -75,7 +75,7 @@ with sync_playwright() as p:
  assert page.evaluate("!items[0].v[1]&&!styleName(items[0])")
  line.get_by_label('款式').fill('红格手提包')
  line.locator('input').fill('12.50')
- page.get_by_text('导出 Excel').click()
+ page.locator('#pricing').get_by_text('导出 Excel',exact=True).click()
  page.wait_for_function('window.file')
  check_images(page.evaluate('file'),[(1,0)])
  page.evaluate('async()=>{await storeAll(items,true);items=[];await importBook(file)}')

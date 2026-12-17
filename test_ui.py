@@ -54,7 +54,22 @@ def run(browser):
     assert len([f for f in book.namelist() if f.startswith("xl/media/image")]) == 1
     assert page.evaluate("!items.length && !$('landing').hidden && $('guide').open")
     page.locator("#skipGuide").tap()
-    page.locator("#actions .dark").tap()
+    page.evaluate("saved=null")
+    page.locator("#tryVideo").tap()
+    page.wait_for_selector("#bagSheet")
+    assert page.evaluate("$('bagClip').ended")
+    page.locator("#bagRows input").first.fill("59.90")
+    page.locator("#fillBags").tap()
+    page.locator("#saveBags").tap()
+    page.wait_for_function("window.saved")
+    book = ZipFile(BytesIO(b64decode(page.evaluate("saved"))))
+    assert len([f for f in book.namelist() if f.startswith("xl/media/image")]) == 3
+    assert ET.fromstring(book.read("xl/worksheets/sheet1.xml")).findtext(".//{*}c[@r='B2']/{*}v") == "59.9"
+    assert page.evaluate("!items.length")
+    page.locator("#trial .top button").tap()
+    page.locator("#record").tap()
+    assert page.evaluate("picked===6")
+    page.locator("#cameraArt").tap()
     assert page.evaluate("picked===1")
     for n, label in enumerate(["相册照片", "手机视频", "Excel 表格"], 2):
         page.locator("#actions button").last.tap()
@@ -95,7 +110,7 @@ def website(browser):
                lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
     page.goto("https://pages.invalid/index.html")
     assert page.evaluate("!window.ExcelJS && document.body.scrollWidth <= innerWidth")
-    page.get_by_text("试填价格表", exact=True).click()
+    page.get_by_text("用视频试一遍", exact=True).click()
     page.locator("#rows input").first.fill("39.90")
     page.locator("#rows input").nth(1).fill("0")
     with page.expect_download() as result:
@@ -105,9 +120,9 @@ def website(browser):
     page.wait_for_selector("#empty", state="attached")
     page.evaluate("data => importBook(data)", b64encode(data).decode())
     assert page.evaluate("items.map(r=>[r.v[0],r.style,r.v[3],r.v[6],!!r.pic])") == [
-        ["DEMO-01", "手提包", "橙色", "39.9", True],
-        ["DEMO-02", "单肩包", "雾蓝色", "0", True],
-        ["DEMO-03", "链条包", "松绿色", "", True],
+        ["DEMO-01", "绗缝手提包", "米杏色", "39.9", True],
+        ["DEMO-02", "手提包", "棕色", "0", True],
+        ["DEMO-03", "蝴蝶结手提包", "红色", "", True],
     ]
     # No external calls. The mock rejects the second request to exercise partial failures.
     page.evaluate("""async () => {

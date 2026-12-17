@@ -262,3 +262,15 @@ details[open] summary{padding-bottom:6px}
 @media(prefers-reduced-motion:reduce){
  *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+#actions{grid-template-columns:1fr 1fr}
+#tryVideo{grid-column:1/-1}
+#bagClip{display:block;width:100%;height:42vh;object-fit:contain;background:#151515;border-radius:24px}
+#trial p{font-size:14px;line-height:1.65;color:#59605f;margin:12px 0}
+#trial label{display:grid;align-items:center;grid-template-columns:18% 1fr 29%;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:15px}
+#trial label img{width:100%;height:68px;object-fit:contain;border-radius:12px}
+#trial small{display:block;color:#666;margin-top:5px}
+#trial input{width:100%;min-width:0;background:#fff0cd;border:0;border-radius:15px;padding:13px 4px;text-align:center;font-size:16px}
+#bagFooter{position:sticky;bottom:0;background:white;padding:4px 0}
+#trial #saveBags,#skipClip,#fillBags{width:100%}
+#fillBags{margin-top:10px}
