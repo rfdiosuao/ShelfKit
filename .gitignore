@@ -3,8 +3,10 @@
 !/LICENSE
 !/README.md
 !/test.py
+!/test_ui.py
 !/AndroidManifest.xml
 !/Main.java
+!/Shutter.java
 !/build.ps1
 !/assets/
 !/res/

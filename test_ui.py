@@ -1,0 +1,140 @@
+"""Offline checks for the first-run path. Run from the repository root."""
+from base64 import b64decode, b64encode
+from io import BytesIO
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+URL = "https://shelf.invalid/index.html"
+
+
+def run(browser):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.set_default_timeout(8000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(exc))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.add_init_script("""window.shots=0; window.Phone={
+        shutter(){shots++}, save(data){window.saved=data;idle('已保存 Excel')},
+        pick(source){window.picked=source;idle()}
+    }""")
+    page.goto(URL)
+    page.wait_for_function("document.querySelector('#empty') && !document.documentElement.classList.contains('starting')")
+    assert page.evaluate("shots===1 && !window.ExcelJS && !$('demoPhoto').hasAttribute('src')")
+    page.locator("#mode").tap()
+    page.locator("#soundOn").uncheck()
+    page.locator("#prefs .dark").tap()
+    page.reload()
+    page.wait_for_function("document.querySelector('#empty') && !document.documentElement.classList.contains('starting')")
+    assert page.evaluate("shots===0 && localStorage.shutter==='off'")
+    page.emulate_media(reduced_motion="reduce")
+    page.locator("#helpBtn").tap()
+    page.locator("#skipGuide").tap()
+    page.locator("#helpBtn").tap()
+    page.get_by_label("选绿色链条包").tap()
+    page.locator("#guideNext").tap()
+    page.locator("#tryPrice").fill("3.456")
+    page.locator("#guideNext").tap()
+    assert page.locator("#guideError").is_visible()
+    page.locator("#tryExample").tap()
+    page.locator("#guideNext").tap()
+    assert page.locator("#demoValue").inner_text() == "¥39.90"
+    page.locator("#guideBack").tap()
+    page.locator("#tryPrice").fill("12.35")
+    page.locator("#tryPrice").press("Enter")
+    page.locator("#guideNext").tap()
+    page.wait_for_function("window.saved")
+    book = ZipFile(BytesIO(b64decode(page.evaluate("saved"))))
+    cells = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
+    assert cells.findtext(".//{*}c[@r='B2']/{*}v") == "12.35"
+    labels = book.read("xl/sharedStrings.xml").decode()
+    assert "链条包" in labels and "松绿色" in labels and "DEMO-03" in labels
+    assert len([f for f in book.namelist() if f.startswith("xl/media/image")]) == 1
+    assert page.evaluate("!items.length && !$('landing').hidden && $('guide').open")
+    page.locator("#skipGuide").tap()
+    page.locator("#actions .dark").tap()
+    assert page.evaluate("picked===1")
+    for n, label in enumerate(["相册照片", "手机视频", "Excel 表格"], 2):
+        page.locator("#actions button").last.tap()
+        page.locator("#source button").filter(has_text=label).tap()
+        assert page.evaluate("picked") == n
+    page.reload()
+    page.wait_for_selector("#empty", state="attached")
+    assert page.evaluate("!items.length && !window.ExcelJS && shots===0")
+
+    # A large library must remain searchable past the first batch, including by style.
+    page.evaluate("""() => {items=Array.from({length:110},(_,i)=>({
+        id:i+1, v:['sku-'+i,'样品','','','','','','',''], style:'背包'+i, ok:i%2===0
+    })); render()}""")
+    page.locator("#library").tap()
+    assert 0 < page.locator("article").count() < 110
+    page.locator("#moreItems").tap()
+    page.locator("#query").fill("背包109")
+    page.wait_for_function("document.querySelectorAll('article').length===1")
+    assert "sku-109" in page.locator("article").text_content()
+    page.locator("#query").fill("")
+    page.wait_for_selector("#moreItems")
+    while page.locator("#moreItems").is_visible():
+        page.locator("#moreItems").tap()
+    assert page.locator("article").count() == 110
+    assert not errors, errors
+    print("PASS: launch, mute, tutorial, sample XLSX, source picker, search and paging")
+    page.close()
+
+
+def website(browser):
+    """The public demo should produce a workbook the Android UI can import."""
+    page = browser.new_page(viewport={"width": 360, "height": 740}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(exc))
+    page.route("https://pages.invalid/**",
+               lambda route: route.fulfill(path="docs/" + route.request.url.split("/")[-1]))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.goto("https://pages.invalid/index.html")
+    assert page.evaluate("!window.ExcelJS && document.body.scrollWidth <= innerWidth")
+    page.get_by_text("试填价格表", exact=True).click()
+    page.locator("#rows input").first.fill("39.90")
+    page.locator("#rows input").nth(1).fill("0")
+    with page.expect_download() as result:
+        page.locator("form button").click()
+    data = result.value.path().read_bytes()
+    page.goto(URL)
+    page.wait_for_selector("#empty", state="attached")
+    page.evaluate("data => importBook(data)", b64encode(data).decode())
+    assert page.evaluate("items.map(r=>[r.v[0],r.style,r.v[3],r.v[6],!!r.pic])") == [
+        ["DEMO-01", "手提包", "橙色", "39.9", True],
+        ["DEMO-02", "单肩包", "雾蓝色", "0", True],
+        ["DEMO-03", "链条包", "松绿色", "", True],
+    ]
+    # No external calls. The mock rejects the second request to exercise partial failures.
+    page.evaluate("""async () => {
+      window.whiteCalls=0; window.pending=0; window.peak=0
+      window.Phone={white(token,url,key,pic){
+        if(url!=='https://model.invalid/v1/images/edits')throw Error('endpoint')
+        const fail=++whiteCalls===2
+        peak=Math.max(peak,++pending)
+        setTimeout(()=>{pending--;whiteDone(token,fail?'':pic,fail?'HTTP 503':'')},25)
+      }}
+      endpoint='https://model.invalid/v1/chat/completions';secret='offline-test'
+      await generateWhite()
+    }""")
+    assert page.evaluate("whiteCalls===3 && peak===3 && items.every(r=>r.pic)")
+    assert page.evaluate("items.map(r=>!!r.white)") == [True, False, True]
+    page.evaluate("generateWhite()")
+    assert page.evaluate("whiteCalls===4 && items.every(r=>r.pic && r.white)")
+    assert not errors, errors
+    print("PASS: web demo to Android, offline white-background mock, retry missing only")
+    page.close()
+
+
+if __name__ == "__main__":
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(channel="chrome")
+        try:
+            run(browser)
+            website(browser)
+        finally:
+            browser.close()
