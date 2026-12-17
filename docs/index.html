@@ -86,15 +86,16 @@ footer nav{gap:12px}summary{font-size:17px}
 <h1>拍一排货，<span>做一张表。</span></h1>
 <p>拍照或导入视频，框选商品、填拿货价，导出带图 Excel。</p>
 <div class="actions"><a class="pill ink" href="https://github.com/rfdiosuao/ShelfKit/releases/latest/download/ShelfKit.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>下载安卓版</a><a class="pill" href="#demo">试填价格表</a></div>
-<small>Android 10+　·　可离线手动录入　·　MIT 开源</small>
+<small>v1.7.0　·　Android 10+　·　MIT 开源</small>
 </section>
 <section id="demo" class="wrap">
-<div class="copy"><h2>一款一行，<br>对着图填价。</h2><p>试着在浅黄色格子里填上拿货价。下载表格，图片和价格就能一起发给同事。</p><a href="https://github.com/rfdiosuao/ShelfKit/releases/latest">查看版本说明</a></div>
+<div class="copy"><h2>一款一行，<br>对着图填价。</h2><p>试着在浅黄色格子里填上拿货价。下载表格，图片和价格就能一起发给同事。</p><a href="https://github.com/rfdiosuao/ShelfKit/releases/tag/v1.7.0">查看 v1.7.0 更新</a></div>
 <form class="sheet"><div class="demohead"><h3>商品价格表</h3><button type="submit" class="pill ink">导出 Excel</button></div>
 <div class="row head"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div>
 <div id="rows"></div><small id="msg" role="status">示例商品 · 价格单位为元，仅在当前页面处理。</small></form>
 </section>
 <section class="wrap" id="help"><h2>常见问题</h2>
+<details><summary>第一次用，怎么试着录一件？</summary><p>打开新版首页的「新手教程」，跟着小相机框选示例商品，填拿货价，再导出一份带图 Excel。手动录入无需账号或网络。</p></details>
 <details><summary>不用 AI，能直接用吗？</summary><p>可以。导入照片或视频，手动框选商品，填入款式、颜色和价格，就能导出 Excel。自动识别需要自行配置兼容的视觉模型接口，服务商可能收费。<a href="https://github.com/rfdiosuao/ShelfKit#可选的-ai-功能">查看配置说明</a></p></details>
 <details><summary>怎么拍，识别更清楚？</summary><p>正对货架，每次拍一排，建议每段 10 到 20 秒。移动慢一点，让商品完整入镜。每段最多抽取 12 帧，识别后可以改正款式、颜色，删掉重复款。</p></details>
 <details><summary>照片和价格会传到哪里？</summary><p>商品记录保存在手机本地。开启 AI 识别或白底图功能时，相应照片、视频抽帧或裁图会发给你设置的服务商。换手机或卸载前，请在商品库导出全部数据。</p></details>
