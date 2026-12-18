@@ -145,11 +145,103 @@ def website(browser):
     page.close()
 
 
+def free_mode(browser):
+    page = browser.new_page(viewport={"width": 360, "height": 760}, has_touch=True)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(exc))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.add_init_script("""window.Phone={
+      shutter(){},
+      ai(url,key,body){window.requested=[url,key,JSON.parse(body).model];idle()},
+      white(id,url,key,pic){window.imageRoute=[url,key];whiteDone(id,pic,'')}
+    }""")
+    page.goto(URL)
+    page.wait_for_selector("#empty", state="attached")
+    assert page.evaluate("official() && !secret && !document.querySelector('#star')")
+    assert page.locator("#record.dark").is_visible()
+    page.evaluate("""async()=>{
+      const img=new Image();img.src='bag1.jpg';await img.decode()
+      const c=document.createElement('canvas');c.getContext('2d').drawImage(img,0,0)
+      window.sample=c.toDataURL('image/jpeg')
+      receive(sample)
+    }""")
+    page.wait_for_function("window.requested")
+    assert page.evaluate("requested") == ["","","gpt-6-luna"]
+    page.evaluate("""async()=>{items=[{id:1,v:['1','包','','','','','','',''],pic:sample,style:'包'}];await generateWhite()}""")
+    assert page.evaluate("imageRoute") == ["",""]
+    page.evaluate("""()=>{settings();$('key').value='third';$('key').dispatchEvent(new Event('input'))
+      $('url').value='https://third.invalid/v1/chat/completions';$('model').value='other';configure();receive(sample)}""")
+    page.wait_for_function("requested[2]==='other'")
+    assert page.evaluate("requested") == ["https://third.invalid/v1/chat/completions","third","other"]
+    assert page.evaluate("!official()&&secret==='third'")
+    assert not errors, errors
+    print("PASS: anonymous startup, vision, image routing and third-party isolation")
+    page.close()
+
+
+def updates(browser, preview=None):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(exc))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.add_init_script("""window.Phone={
+      shutter(){},version(){return '1.9.1'},preload(){return true},
+      setPreload(x){window.preloading=x},
+      remember(url,k){localStorage.mockURL=k?url:'';return true},
+      remembered(url){return !!url&&url===localStorage.mockURL},
+      update(a){window.action=a}
+    }""")
+    page.goto(URL)
+    page.wait_for_selector("#empty",state="attached")
+    assert page.evaluate("action==='auto'")
+    page.evaluate("""window.releaseMock={tag:'v1.9.2',size:986302,notes:'• 录视频时，商品识别更快了。\\n• 修复部分手机导出 Excel 时图片错位的问题。'}
+        ;updateState('available',0,releaseMock)""")
+    assert not page.locator("#upgrade").is_visible()
+    page.locator("#newVersion").tap()
+    page.locator("#upgradeAction").tap()
+    assert page.evaluate("action==='download'")
+    page.evaluate("updateState('loading',42,releaseMock)")
+    assert page.locator("#upgradeAction").is_disabled()
+    page.evaluate("updateState('ready',100,releaseMock)")
+    if preview:
+        page.wait_for_timeout(550)
+        page.screenshot(path=preview)
+    page.locator("#postpone").tap()
+    page.wait_for_selector("#upgrade",state="hidden")
+    assert not page.locator("#newVersion").is_visible()
+    page.locator("#mode").tap()
+    page.locator("#updateEntry").tap()
+    page.locator("#preload").uncheck()
+    page.locator("#upgradeAction").tap()
+    assert page.evaluate("!preloading&&action==='install'")
+    page.evaluate("updateState('blocked',0,releaseMock)")
+    assert '允许' in page.inner_text("#upgradeStatus")
+    page.evaluate("updateState('error',0,releaseMock)")
+    assert '重试' in page.inner_text("#upgradeAction")
+    page.evaluate("""()=>{$('upgrade').close();$('url').value='https://example.invalid/v1/chat/completions'
+      $('model').value='model';$('key').value='mock-only';$('rememberKey').checked=true;configure()}""")
+    assert page.evaluate("third()&&!secret&&!JSON.stringify(localStorage).includes('mock-only')")
+    page.reload()
+    page.wait_for_selector("#empty",state="attached")
+    assert page.evaluate("third()&&!secret")
+    page.evaluate("settings();$('forgetKey').click()")
+    assert page.evaluate("!third()&&!localStorage.mockURL&&!official()")
+    assert not errors, errors
+    print("PASS: simulated update, progress, postpone, install, error and provider key preferences")
+    page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel="chrome")
         try:
             run(browser)
             website(browser)
+            free_mode(browser)
+            updates(browser)
         finally:
             browser.close()

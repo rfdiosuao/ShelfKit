@@ -1,0 +1,21 @@
+[Unit]
+Description=ShelfKit free product scans
+After=network.target cliproxyapi.service
+
+[Service]
+DynamicUser=yes
+StateDirectory=shelfkit-free
+LoadCredential=upstream:/etc/shelfkit-free/upstream
+ExecStart=/usr/bin/python3 -I /opt/shelfkit/free.py
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+MemoryMax=768M
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

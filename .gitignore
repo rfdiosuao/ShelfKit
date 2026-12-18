@@ -6,8 +6,11 @@
 !/test_ui.py
 !/AndroidManifest.xml
 !/Main.java
+!/StarKey.java
+!/Updates.java
 !/Shutter.java
 !/build.ps1
+!/server/
 !/assets/
 !/res/
 !/docs/

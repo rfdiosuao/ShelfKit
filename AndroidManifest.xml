@@ -1,7 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.shelfkit.app" android:versionCode="9" android:versionName="1.8.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.shelfkit.app" android:versionCode="13" android:versionName="1.10.0">
 <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 <application android:label="扫货册" android:icon="@drawable/icon" android:allowBackup="false" android:theme="@style/ShelfTheme" android:usesCleartextTraffic="false">
+<provider android:name="cn.shelfkit.scan.Updates" android:authorities="cn.shelfkit.app.updates" android:exported="false" android:grantUriPermissions="true"/>
 <activity android:name="cn.shelfkit.scan.Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity></application></manifest>

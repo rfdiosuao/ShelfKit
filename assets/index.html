@@ -28,11 +28,12 @@
    <span id="wordmark" aria-hidden="true">扫货册<span>ShelfKit</span></span>
   </button>
   <h2>拍一排货，做一张表</h2>
-  <p id="lead">示例免设置 · 拍自己的货可手动框选或接入 AI</p>
+  <button id="lead" onclick="settings()">免费云端识别 · 可关闭 ›</button>
+  <button id="newVersion" hidden onclick="showUpdate()"></button>
  </div>
  <div id="actions">
-  <button class="dark" id="tryVideo"><i data-icon="video"></i>用箱包视频试一遍</button>
-  <button id="record" onclick="pick(6)"><i data-icon="video"></i>录视频</button>
+  <button class="dark" id="record" onclick="pick(6)"><i data-icon="video"></i>录视频</button>
+  <button id="tryVideo"><i data-icon="play"></i>试用示例</button>
   <button onclick="$('source').showModal()"><i data-icon="photo"></i>导入文件</button>
  </div>
  <button id="library" onclick="catalog(true)"><i data-icon="grid"></i>商品库<span id="summary"></span><i data-icon="next"></i></button>
@@ -114,17 +115,34 @@
  <button class="studioLink" onclick="openStudio()">批量生成白底图 · GPT Image 2.5</button>
  <div class="row"><button onclick="$('sheet').close();pick(4)">导入 XLSX</button><button class="dark" onclick="$('sheet').close();exportBook()">导出全部</button></div>
 </dialog>
+<dialog id="upgrade" aria-labelledby="upgradeTitle">
+ <h2 id="upgradeTitle">版本更新</h2>
+ <p id="installed"></p>
+ <p id="releaseNotes" hidden></p>
+ <progress id="transfer" max="100" hidden></progress>
+ <p id="upgradeStatus" role="status"></p>
+ <div class="row">
+  <button id="postpone">稍后再说</button>
+  <button id="upgradeAction" class="dark">检查更新</button>
+ </div>
+ <label class="line"><span>自动下载更新<small>仅在非计费网络下下载，安装前会询问你</small></span><input type="checkbox" role="switch" id="preload"></label>
+</dialog>
 <dialog id="prefs">
  <h2>设置</h2>
+ <label class="line"><span>免费自动识别<small>每天每个公网 IP 可识别 60 张、生成 10 张。视频按抽帧张数计算，全站额度用完后可手动录入。</small></span><input id="freeAI" type="checkbox" role="switch"></label>
  <label class="line"><span>启动快门声<small>遵循手机的静音和勿扰设置</small></span><input id="soundOn" type="checkbox" role="switch" aria-label="启动快门声"></label>
  <details id="aiOptions">
   <summary>自带第三方 AI（可选）</summary>
-  <p>留空就能手动框选。启用识别后，照片和视频抽帧会发给你的服务商，可能产生费用。密钥只在本次运行中使用。</p>
+  <p>选择第三方后，照片和视频抽帧会发给你的服务商，可能产生费用。可选择在本机加密保存密钥。</p>
   <label>完整接口地址<input id="url" type="url" autocomplete="off" spellcheck="false" placeholder="https://…/v1/chat/completions"></label>
   <label>视觉模型<input id="model" placeholder="填写服务商提供的模型 ID"></label>
   <label>API Key<input type="password" autocomplete="off" id="key"></label>
-  <label class="line"><span>扫描后自动生成白底图<small>仅本次启用，重复款也会按张计费</small></span><input type="checkbox" id="autoWhite"></label>
+  <label class="line"><span>在本机记住密钥</span><input type="checkbox" id="rememberKey" role="switch"></label>
+  <button id="forgetKey" type="button" hidden>删除已保存的密钥</button>
  </details>
+  <label class="line"><span>扫描后自动生成白底图<small>本次开启，按商品逐张生成</small></span><input type="checkbox" id="autoWhite"></label>
+
+ <button id="updateEntry" onclick="showUpdate()">检查更新</button>
  <div class="row"><button onclick="dismiss($('prefs'))">取消</button><button class="dark" onclick="configure()">保存</button></div>
 </dialog>
 <dialog id="busy"><h2 id="progress"></h2><p>请保持应用在前台</p><progress></progress><button id="stopWhite" hidden>停止后续任务</button></dialog>
@@ -290,7 +308,7 @@ function queueSearch(){
  searchFrame=requestAnimationFrame(render)
 }
 function render(){
- $('lead').textContent=secret?'自动识别款式和颜色，填价后导出带图 Excel。':'示例免设置 · 拍自己的货可手动框选或接入 AI'
+ $('lead').textContent=official()?'免费云端识别 · 可关闭 ›':third()?'第三方 AI 已开启 ›':'手动框选 · 开启免费识别 ›'
  const pending=items.reduce((n,r)=>n+Number(!r.ok),0)
  $('summary').textContent=pending?pending+' 件待确认':items.length+' 件'
  $('summary').className=pending?'pending':''
@@ -350,26 +368,54 @@ function paintCatalog(pending){
  more.onclick=()=>{const start=visibleCount;visibleCount+=48;batch(start)}
  if(!matches.length)list.innerHTML='<p>没有匹配的商品</p>'
 }
+let savedProvider=!!(window.Phone&&Phone.remembered&&Phone.remembered(endpoint))
 let autoShot=false
+function third(){return !!secret||savedProvider&&localStorage.aiMode==='third'}
+function official(){return !third()&&!['manual','third'].includes(localStorage.aiMode)}
+$('freeAI').onchange=()=>{if($('freeAI').checked)$('key').value=''}
+$('key').oninput=()=>{if($('key').value.trim())$('freeAI').checked=false}
+$('forgetKey').onclick=()=>{
+ if(!Phone.remember('',''))return alert('未能清除密钥，请重试')
+ if(third())localStorage.aiMode='manual';savedProvider=false;secret='';$('key').value='';$('key').placeholder=''
+ $('rememberKey').checked=false;$('forgetKey').hidden=true
+ if(!official())autoShot=$('autoWhite').checked=false
+ render()
+}
 function settings(){
+ $('freeAI').checked=official()
  $('soundOn').checked=localStorage.shutter!=='off'
  $('autoWhite').checked=autoShot
- $('aiOptions').open=!!(endpoint||modelId||secret)
+ $('aiOptions').open=third()
  $('url').value=endpoint;$('model').value=modelId;$('key').value=secret
+ $('key').placeholder=savedProvider?'已加密保存，输入可替换':'填写服务商密钥'
+ $('rememberKey').checked=savedProvider
+ $('forgetKey').hidden=!savedProvider
  $('prefs').showModal();$('prefs').scrollTop=0
 }
 function configure(){
  const u=$('url').value.trim(),m=$('model').value.trim(),k=$('key').value.trim()
- if(k&&(!/^https:\/\/.+/.test(u)||!m)){
+ const keep=$('rememberKey').checked
+ const reuse=savedProvider&&!k&&keep&&u===endpoint
+ if(savedProvider&&keep&&u!==endpoint&&!k)return alert('地址已更改，请填写对应的新密钥，或取消记住密钥。')
+ if((k||reuse)&&(!/^https:\/\/.+/.test(u)||!m)){
   $('aiOptions').open=true
   return alert('请填写 HTTPS 地址和视觉模型名称。')
  }
- if($('autoWhite').checked&&(!k||!u.endsWith('/chat/completions'))){
+ const useFree=$('freeAI').checked&&!k
+ if($('autoWhite').checked&&!useFree&&((!k&&!reuse)||!u.endsWith('/chat/completions'))){
   $('aiOptions').open=true
   return alert('请先填写 /chat/completions 接口和密钥。')
  }
+ if(k&&keep){
+  if(!Phone.remember||!Phone.remember(u,k))return alert('无法加密保存，请检查地址或取消记住密钥。')
+  savedProvider=true
+ }else if(savedProvider&&!keep){
+  if(!Phone.remember('',''))return alert('未能清除密钥，请重试')
+  savedProvider=false
+ }
  localStorage.shutter=$('soundOn').checked?'on':'off'
- autoShot=$('autoWhite').checked;secret=k;endpoint=localStorage.url=u;modelId=localStorage.model=m
+ localStorage.aiMode=useFree?'free':(k||reuse?'third':'manual')
+ autoShot=$('autoWhite').checked;secret=keep?'':k;$('key').value='';endpoint=localStorage.url=u;modelId=localStorage.model=m
  $('prefs').close();render()
 }
 function wait(t){$('progress').textContent=t;if(!$('busy').open)$('busy').showModal()}
@@ -411,9 +457,9 @@ async function loadFrame(src){
  const image=img=new Image();image.src=src
  try{await image.decode()}catch{if(img===image)idle('无法读取画面，请更换照片或视频。');return}
  if(img!==image)return
- if(!secret)return manualMode('')
+ if(!third()&&!official())return manualMode('')
  const url=src.startsWith('data:image/jpeg;')&&Math.max(img.width,img.height)<=1800?src:crop([0,0,img.width,img.height],1800)
- Phone.ai(endpoint,secret,JSON.stringify({model:modelId,messages:[{role:'user',content:[{type:'text',text:'逐件定位货架上所有可售商品。每个商品一个紧贴外轮廓的矩形，同款同色同规格仅取最清晰的一件。返回纯 JSON 数组，每项为 {"box":[左,上,右,下],"name":"中文品名","style":"根据外形自动填写具体款式，如绗缝手提包、格纹单肩包、翻盖链条包，不含颜色和品牌","category":"分类","color":"颜色","spec":"规格","material":"材质"}。坐标相对于整图宽高分别归一到0至1000。看不清的属性留空，规格材质仅按标签原文填写。'},{type:'image_url',image_url:{url}}]}]}))
+ Phone.ai(official()?'':endpoint,secret,JSON.stringify({model:official()?'gpt-6-luna':modelId,messages:[{role:'user',content:[{type:'text',text:'逐件定位货架上所有可售商品。每个商品一个紧贴外轮廓的矩形，同款同色同规格仅取最清晰的一件。返回纯 JSON 数组，每项为 {"box":[左,上,右,下],"name":"中文品名","style":"根据外形自动填写具体款式，如绗缝手提包、格纹单肩包、翻盖链条包，不含颜色和品牌","category":"分类","color":"颜色","spec":"规格","material":"材质"}。坐标相对于整图宽高分别归一到0至1000。看不清的属性留空，规格材质仅按标签原文填写。'},{type:'image_url',image_url:{url}}]}]}))
 }
 function make(box,data={}){
  let id=uid(),v=['SP'+id,...['name','category','color','spec','material'].map(k=>String(data[k]||'')),'','','']
@@ -564,7 +610,7 @@ function openStudio(row=null){
  const rows=studioRows()
  if(!rows.length)return alert('没有待生成的截图。要重做，请打开单件商品。')
  $('samples').replaceChildren(...rows.slice(0,4).map(r=>{let i=document.createElement('img');i.src=r.pic;return i}))
- $('cost').textContent='GPT Image 2.5 · '+rows.length+' 张 · 按服务商规则计费。'+(single?'原图保留。':'只生成缺少白底图的商品。')
+ $('cost').textContent=rows.length+' 张 · '+(official()?'免费生成。':'按第三方服务商规则计费。')+(single?'原图保留。':'只生成缺少白底图的商品。')
  $('startWhite').textContent=single&&single.white?'重新生成':'生成 '+rows.length+' 张'
  chooseLook(true)
  $('studio').showModal()
@@ -588,7 +634,8 @@ async function restorePicture(){
 async function generateWhite(fresh=null){
  const rows=fresh||studioRows()
  if(!rows.length)return alert('没有需要生成的商品图')
- if(!secret||!endpoint.endsWith('/chat/completions'))return alert('请在首页设置完整 HTTPS 地址，以 /chat/completions 结尾，并填写模型与密钥。')
+ if(!official()&&!third())return alert('请在设置中打开免费自动识别或填写第三方密钥。')
+ if(!official()&&!endpoint.endsWith('/chat/completions'))return alert('请检查第三方 AI 地址。')
  $('studio').close()
  $('sheet').close();stopping=false
  let cursor=0,count=0,reason=''
@@ -602,7 +649,7 @@ async function generateWhite(fresh=null){
    try{
     const desc=single?Array.from(document.querySelectorAll('#fields input')).slice(1,3).map(e=>e.value).join(''):r.v.slice(1,3).join('')
     const prompt=!art?truePhoto:/包|袋|bag|purse/i.test(desc)?styledBag:styledOther
-    const res=await new Promise(done=>{const id=String(uid());jobs.set(id,done);Phone.white(id,endpoint.slice(0,-17)+'/images/edits',secret,r.pic,prompt)})
+    const res=await new Promise(done=>{const id=String(uid());jobs.set(id,done);Phone.white(id,official()?'':endpoint.slice(0,-17)+'/images/edits',secret,r.pic,official()?(prompt===truePhoto?'truePhoto':prompt===styledBag?'styledBag':'styledOther'):prompt)})
     if(res.error)throw new Error(res.error)
     const next={...r,previousWhite:r.white||'',white:res.pic,ok:false}
     await storeAll([next]);Object.assign(r,next);count++;progress()
@@ -794,6 +841,8 @@ async function importBook(data){
 }
 </script>
 <script src="intro.js"></script>
+<script src="updates.js"></script>
+
 </body>
 </html>
 

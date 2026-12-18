@@ -23,7 +23,7 @@ public class Main extends Activity {
  VideoReader video;
  int videoSerial;
  protected void onCreate(Bundle b){
-  super.onCreate(b);
+  super.onCreate(b);star=new StarKey(this);updates=new Updates.Client(this);
   if(b!=null){
    photo=b.getParcelable("capture");
    String name=b.getString("export");
@@ -69,7 +69,7 @@ public class Main extends Activity {
       case "bag1.jpg":case "bag2.jpg":case "bag3.jpg":mime="image/jpeg";break;
       case "ui.woff2":mime="font/woff2";break;
       case "index.html":mime="text/html";break;
-      case "excel.js":case "intro.js":mime="application/javascript";break;
+      case "updates.js":case "excel.js":case "intro.js":mime="application/javascript";break;
       case "app.css":mime="text/css";break;
       case "camera.webp":case "sample.webp":mime="image/webp";break;
      }
@@ -99,7 +99,24 @@ public class Main extends Activity {
  }
  void call(String code){runOnUiThread(()->{if(!isDestroyed()&&!isFinishing())w.evaluateJavascript(code,null);});}
  void fail(Exception e){call("problem("+JSONObject.quote(e.toString())+")");}
+ StarKey star; Updates.Client updates;
+
+ @Override protected void onResume(){
+  super.onResume();
+  if(updates.awaitingSettings){
+   updates.awaitingSettings=false;
+   if(getPackageManager().canRequestPackageInstalls())updates.run("install");
+   else updates.emit("blocked",0);
+  }
+
+ }
  class Bridge {
+  @JavascriptInterface public boolean remembered(String url){return star.remembered(url);}
+  @JavascriptInterface public boolean remember(String url,String key){return star.remember(url,key);}
+  @JavascriptInterface public String version(){return updates.installed.versionName;}
+  @JavascriptInterface public boolean preload(){return updates.prefs.getBoolean("preload",true);}
+  @JavascriptInterface public void setPreload(boolean yes){updates.prefs.edit().putBoolean("preload",yes).apply();}
+  @JavascriptInterface public void update(String action){updates.run(action);}
   @JavascriptInterface public void ready(){
    runOnUiThread(()->{
     if(isDestroyed()||isFinishing())return;
@@ -149,24 +166,45 @@ public class Main extends Activity {
     }
    }).start();
   }
+  void sendPicture(HttpsURLConnection c,String src,String style)throws Exception{
+   byte[] data=Base64.decode(src.substring(src.indexOf(',')+1),0);
+   c.setRequestProperty("Content-Type","application/octet-stream");
+   if(style!=null)c.setRequestProperty("X-Style",style);
+   c.setFixedLengthStreamingMode(data.length);
+   try(OutputStream out=c.getOutputStream()){out.write(data);}
+  }
+  void checkAI(HttpsURLConnection c,boolean official)throws Exception{
+   int status=c.getResponseCode();
+   if(status==200)return;
+   if(!official)throw new IOException("模型接口 HTTP "+status);
+   if(status==429)throw new IOException("今日免费次数已用完，明天再试");
+   if(status==413)throw new IOException("图片太大，请换一张");
+   throw new IOException("免费服务繁忙，请稍后再试");
+  }
   @JavascriptInterface public void white(String token,String endpoint,String key,String pic,String prompt){
    new Thread(()->{
     HttpsURLConnection c=null;
     try{
      String boundary="Shelf"+java.util.UUID.randomUUID().toString();
-     c=(HttpsURLConnection)new URL(endpoint).openConnection();
+     boolean official=endpoint.isEmpty();
+
+     c=(HttpsURLConnection)new URL(official?StarKey.HOST+"/photo":endpoint).openConnection();
      c.setInstanceFollowRedirects(false);c.setConnectTimeout(20000);c.setReadTimeout(300000);c.setDoOutput(true);
+     if(official)sendPicture(c,pic,prompt);
+     else{
+     String auth=star.provider(endpoint,key,true);
      c.setRequestProperty("Content-Type","multipart/form-data; boundary="+boundary);
-     c.setRequestProperty("Authorization","Bearer "+key);
+     c.setRequestProperty("Authorization","Bearer "+auth);
      String ext=pic.startsWith("data:image/png")?"png":"jpeg";
      try(DataOutputStream o=new DataOutputStream(c.getOutputStream())){
-      for(String[] f:new String[][]{{"model","gpt-image-2.5"},{"prompt",prompt},{"size","1024x1024"},{"n","1"},{"output_format","jpeg"}})
+      for(String[] f:new String[][]{{"model",StarKey.THIRD_IMAGE},{"prompt",prompt},{"size","1024x1024"},{"n","1"},{"output_format","jpeg"}})
        o.writeBytes("--"+boundary+"\r\nContent-Disposition: form-data; name=\""+f[0]+"\"\r\n\r\n"+f[1]+"\r\n");
       o.writeBytes("--"+boundary+"\r\nContent-Disposition: form-data; name=\"image\"; filename=\"photo."+ext+"\"\r\nContent-Type: image/"+ext+"\r\n\r\n");
       o.write(Base64.decode(pic.substring(pic.indexOf(',')+1),0));
       o.writeBytes("\r\n--"+boundary+"--\r\n");
      }
-     if(c.getResponseCode()!=200)throw new IOException("HTTP "+c.getResponseCode());
+     }
+     checkAI(c,official);
      String raw=new JSONObject(new String(read(c.getInputStream()),"UTF-8")).getJSONArray("data").getJSONObject(0).getString("b64_json");
      byte[] bytes=Base64.decode(raw,0);
      Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)),(d,info,source)->resize(d,info,850));
@@ -179,12 +217,19 @@ public class Main extends Activity {
    new Thread(()->{
     HttpsURLConnection c=null;
     try{
-     c=(HttpsURLConnection)new URL(endpoint).openConnection();
-     c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);c.setDoOutput(true);
-     c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Authorization","Bearer "+key);
-     byte[] payload=body.getBytes("UTF-8");c.setFixedLengthStreamingMode(payload.length);
-     try(OutputStream o=c.getOutputStream()){o.write(payload);}
-     if(c.getResponseCode()!=200)throw new IOException("模型接口 HTTP "+c.getResponseCode());
+     boolean official=endpoint.isEmpty();
+     c=(HttpsURLConnection)new URL(official?StarKey.HOST+"/scan":endpoint).openConnection();
+     c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(official?170000:120000);c.setDoOutput(true);
+     if(official){
+      String src=new JSONObject(body).getJSONArray("messages").getJSONObject(0).getJSONArray("content").getJSONObject(1).getJSONObject("image_url").getString("url");
+      sendPicture(c,src,null);
+     }else{
+      c.setRequestProperty("Content-Type","application/json");
+      c.setRequestProperty("Authorization","Bearer "+star.provider(endpoint,key,false));
+      byte[] payload=body.getBytes("UTF-8");c.setFixedLengthStreamingMode(payload.length);
+      try(OutputStream o=c.getOutputStream()){o.write(payload);}
+     }
+     checkAI(c,official);
      String result=new JSONObject(new String(read(c.getInputStream()),"UTF-8")).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content");
      call("answer("+JSONObject.quote(result)+")");
     }catch(Exception e){fail(e);}

@@ -17,7 +17,7 @@ if ($Release) {
     $apk = 'ShelfKit.apk'
 } else {
     $manifest = 'out/AndroidManifest.xml'
-    (Get-Content AndroidManifest.xml -Raw -Encoding utf8).Replace('package="cn.shelfkit.app"','package="cn.shelfkit.scan"') | Set-Content $manifest -Encoding utf8
+    (Get-Content AndroidManifest.xml -Raw -Encoding utf8).Replace('cn.shelfkit.app','cn.shelfkit.scan') | Set-Content $manifest -Encoding utf8
     $key = "$HOME/.android/debug.keystore"
     $pass = 'pass:android'
     $apk = 'ShelfKit-debug.apk'
@@ -27,7 +27,7 @@ if ($Release) {
     }
 }
 Invoke-BuildStep "$b/aapt.exe" package -f -M $manifest -S res -A assets -I $jar -F out/base.apk
-Invoke-BuildStep javac -encoding UTF-8 --release 8 -classpath $jar -d out/classes Main.java Shutter.java
+Invoke-BuildStep javac -encoding UTF-8 --release 8 -classpath $jar -d out/classes Main.java Shutter.java StarKey.java Updates.java
 Invoke-BuildStep jar cf out/code.jar -C out/classes .
 Invoke-BuildStep "$b/d8.bat" --min-api 29 --lib $jar --output out/dex out/code.jar
 Push-Location out/dex

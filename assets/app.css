@@ -264,7 +264,7 @@ details[open] summary{padding-bottom:6px}
 }
 
 #actions{grid-template-columns:1fr 1fr}
-#tryVideo{grid-column:1/-1}
+#record{grid-column:1/-1}
 #bagClip{display:block;width:100%;height:42vh;object-fit:contain;background:#151515;border-radius:24px}
 #trial p{font-size:14px;line-height:1.65;color:#59605f;margin:12px 0}
 #trial label{display:grid;align-items:center;grid-template-columns:18% 1fr 29%;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:15px}
@@ -274,3 +274,20 @@ details[open] summary{padding-bottom:6px}
 #bagFooter{position:sticky;bottom:0;background:white;padding:4px 0}
 #trial #saveBags,#skipClip,#fillBags{width:100%}
 #fillBags{margin-top:10px}
+
+#hero #lead{margin-top:6px;padding:0 14px;background:transparent;color:#a53f10;font-size:15px}
+
+#mode{position:relative}
+#mode.hasUpdate:after{content:'';position:absolute;right:4px;top:3px;width:8px;height:8px;border-radius:50%;background:#d44a0b}
+#hero #newVersion{margin-top:6px;padding:0 18px;border-radius:32px;font-size:14px;color:#943707;background:#fff0e5}
+#updateEntry,#forgetKey{width:100%;margin:8px 0}
+#upgrade p{margin:12px 0;font-size:15px;line-height:1.65}
+#upgrade #installed{font-size:14px;color:var(--grey)}
+#upgrade #releaseNotes{color:var(--ink);line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
+#upgrade #transfer{width:100%;accent-color:#dc581b}
+#upgrade .row{margin:18px 0}
+
+@media(prefers-reduced-motion:no-preference){
+ #newVersion:not([hidden]){animation:updateIn .38s var(--ease) both}
+ @keyframes updateIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+}

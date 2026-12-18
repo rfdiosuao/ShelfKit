@@ -49,7 +49,7 @@ with sync_playwright() as p:
  assert page.evaluate("items.length===2&&items.every(r=>r.pic.length>100)&&items[0].ok&&items[0].v[1]==='红'&&items[0].style==='翻盖链条包'")
 
  # 手动框选时先填颜色，不能把占位文字当作商品名或款式。
- page.evaluate("""async()=>{const photo=items[0].pic;await storeAll(items,true);items=[];receive(photo,true)}""")
+ page.evaluate("""async()=>{localStorage.aiMode="manual";const photo=items[0].pic;await storeAll(items,true);items=[];receive(photo,true)}""")
  page.wait_for_selector('#manual[open]')
  assert page.locator('#nextFrameBtn').is_hidden()
  assert page.locator('#addCropBtn').inner_text()=='录入整图'
