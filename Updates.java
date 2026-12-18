@@ -146,6 +146,7 @@ public final class Updates extends ContentProvider {
    }catch(Exception e){awaitingSettings=false;emit("blocked",0);}
   }
   void run(String action){
+   if("auto".equals(action)&&!prefs.getBoolean("preload",true))return;
    if(!busy.compareAndSet(false,true)){emit("busy",0);return;}
    new Thread(()->{
     boolean auto="auto".equals(action);

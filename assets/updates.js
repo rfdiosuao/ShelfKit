@@ -17,10 +17,9 @@ function updateState(state,pct,info){
  const visible=info&&['available','ready','blocked'].includes(state)
  const tag=info?info.tag:''
  const soon=Number(localStorage.updateLater||0)>Date.now()&&localStorage.updateTag===tag
- $('newVersion').hidden=!visible||soon
- $('newVersion').textContent=ready?tag+' 已下载，点此安装 ›':'发现新版 '+tag+' ›'
- $('mode').classList.toggle('hasUpdate',!!visible)
- $('updateEntry').textContent=visible?'版本更新 · '+tag:'检查更新'
+ $('mode').classList.toggle('hasUpdate',!!visible&&!soon)
+ $('updateHint').classList.toggle('available',!!visible)
+ $('updateHint').textContent=visible?tag+(ready?' · 待安装':' · 可下载'):state==='loading'?'下载中 '+pct+'%':state==='checking'?'检查中…':installedVersion
  $('upgradeTitle').textContent=info?'扫货册 '+tag:'版本更新'
  $('releaseNotes').hidden=!info||!info.notes
  $('releaseNotes').textContent=info?info.notes:''
@@ -44,13 +43,20 @@ $('postpone').onclick=()=>{
  if(releaseInfo){
   localStorage.updateTag=releaseInfo.tag
   localStorage.updateLater=String(Date.now()+86400000)
-  $('newVersion').hidden=true
+  $('mode').classList.remove('hasUpdate')
  }
  dismiss($('upgrade'))
 }
-if(window.Phone&&Phone.version){
- $('installed').textContent='当前版本 v'+Phone.version()
- $('preload').checked=Phone.preload()
- $('preload').onchange=()=>Phone.setPreload($('preload').checked)
- requestUpdate('auto')
+const installedVersion=window.Phone?.version?'v'+Phone.version():''
+function saveUpdatePreference(){
+ if(!window.Phone?.setPreload)return
+ const enabled=$('preload').checked
+ if(enabled===Phone.preload())return
+ Phone.setPreload(enabled)
+ if(enabled&&!['checking','loading','ready','blocked'].includes(updatePhase))requestUpdate('auto')
+}
+if(installedVersion){
+ $('installed').textContent='当前版本 '+installedVersion
+ $('updateHint').textContent=installedVersion
+ if(Phone.preload())requestUpdate('auto')
 }

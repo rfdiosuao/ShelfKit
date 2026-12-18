@@ -83,7 +83,7 @@ async function deleteRows(rows){
  try{
   await savingPrice
   await storeAll(rows,true)
-  for(const r of rows){Phone.clearPhoto?.(String(r.id));delete queue[r.id]}
+  for(const r of rows)clearJob(r)
   const removed=new Set(rows.map(r=>r.id))
   items=items.filter(r=>!removed.has(r.id))
   if(selecting)toggleSelect(false)
@@ -173,11 +173,12 @@ function supplementFrom(source){
  $('repair').close();$('pricing').close()
  pick(source,true)
 }
+let queuePaused=false,retakeDraft=null
 function inFlight(id){return ['waiting','running','done'].includes(queue[id])}
 function jobText(r){
  const state=queue[r.id]
  if(state==='running')return '生成中'
- if(state==='waiting')return '排队中'
+ if(state==='waiting')return queuePaused?'已暂停':'排队中'
  if(state==='done')return '正在保存'
  return state||(r.white?'已完成':'实拍图')
 }
@@ -187,12 +188,12 @@ function updateJobBar(){
  const missing=items.filter(r=>r.pic&&!r.white&&!inFlight(r.id)).length
  $('jobBar').hidden=!items.length||selecting
  $('batchWhite').disabled=!missing
- $('batchWhite').textContent=missing?'一键生成白底图 · '+missing:busy?'正在生成白底图':'没有待生成商品'
- const status=busy?'队列 · '+busy+' 张':failed?failed+' 张待重试':'白底图队列'
+ $('batchWhite').textContent=missing?(queuePaused?'加入白底图队列':'一键生成白底图')+' · '+missing:busy?(queuePaused?'等待继续':'正在生成白底图'):'没有待生成商品'
+ const status=queuePaused?'队列 · 已暂停':busy?'队列 · '+busy+' 张':failed?failed+' 张待重试':'白底图队列'
  $('jobOpen').textContent=$('priceQueue').textContent=status
  for(const el of document.querySelectorAll('#list article[data-id],#priceRows>div[data-id]')){
   const state=queue[el.dataset.id]
-  const label=state==='running'?'生成中':state==='waiting'?'排队中':state==='done'?'保存中':state?'待重试':''
+  const label=state==='running'?'生成中':state==='waiting'?(queuePaused?'已暂停':'排队中'):state==='done'?'保存中':state?'待重试':''
   if(el.tagName==='ARTICLE'){
    let badge=el.querySelector('i')
    if(!label){badge?.remove();continue}
@@ -209,94 +210,228 @@ function updateJobBar(){
 function drawQueue(){
  const entries=items.filter(r=>r.pic)
  const failed=entries.filter(r=>queue[r.id]&&!inFlight(r.id))
- $('queueSummary').textContent='已完成 '+entries.filter(r=>r.white&&!queue[r.id]).length+' 张 · '+entries.filter(r=>inFlight(r.id)).length+' 张处理中'
- $('retryJobs').hidden=!failed.length||!official()
+ const running=entries.filter(r=>queue[r.id]==='running').length
+ const waiting=entries.filter(r=>queue[r.id]==='waiting').length
+ const done=entries.filter(r=>r.white&&!queue[r.id]).length
+ const pause=$('pauseJobs')
+ pause.hidden=!window.Phone?.setPhotosPaused||(!queuePaused&&!running&&!waiting)
+ if(pause.dataset.paused!==String(queuePaused)){
+  pause.dataset.paused=queuePaused
+  pause.innerHTML=icon(queuePaused?'resume':'pause')+(queuePaused?'继续生成':'暂停生成')
+ }
+ let summary='已完成 '+done+' 张'+(failed.length?' · '+failed.length+' 张待重试':'')
+ if(waiting)summary=waiting+' 张排队'
+ if(running)summary=running+' 张生成中'+(waiting?' · '+waiting+' 张排队':'')
+ if(queuePaused)summary=waiting?'已暂停 · '+waiting+' 张待生成':'队列已暂停'
+ $('queueSummary').textContent=summary
+ $('queueHint').hidden=!queuePaused
+ $('queueHint').textContent=running?'已提交的 '+running+' 张可能还会完成。':'点「继续生成」后再处理新照片。'
+ $('retryJobs').hidden=!failed.length||!official()||queuePaused
  const frag=document.createDocumentFragment()
  for(const r of entries.sort((a,b)=>Number(inFlight(b.id))-Number(inFlight(a.id)))){
   const line=document.createElement('div')
-  line.innerHTML='<img loading="lazy" alt=""><span></span><button></button>'
-  line.firstChild.src=r.white||r.pic
-  line.children[1].textContent=r.v[1]||styleName(r)||r.v[0]
-  const btn=line.lastChild
-  btn.textContent=jobText(r)
-  const retry=queue[r.id]&&!inFlight(r.id)
-  if(retry&&official()){btn.textContent+=' · 重试';btn.onclick=()=>enqueuePhotos([r],true)}
-  else btn.onclick=()=>editItem(r)
+  line.dataset.id=r.id
+  line.dataset.state=queuePaused&&queue[r.id]==='waiting'?'paused':queue[r.id]||''
+  line.innerHTML='<button class="jobThumb"><img loading="lazy" alt=""></button><button class="jobInfo"><span></span><small></small></button><button class="retry">重试</button><button class="retake">'+icon('camera')+'重拍</button>'
+  const [thumb,info,retry,retake]=line.children
+  const title=r.v[1]||styleName(r)||r.v[0]
+  thumb.firstChild.src=r.white||r.pic
+  info.firstChild.textContent=title
+  info.lastChild.textContent=jobText(r)
+  info.onclick=()=>editItem(r)
+  retry.hidden=!queue[r.id]||inFlight(r.id)||!official()||queuePaused
+  retry.onclick=()=>enqueuePhotos([r],true)
+  retake.hidden=!window.Phone?.retakePhoto
+  thumb.setAttribute('aria-label',(retake.hidden?'查看':'重拍')+title)
+  thumb.onclick=retake.onclick=retake.hidden?info.onclick:()=>startRetake(r)
   frag.append(line)
  }
  $('queueRows').replaceChildren(frag)
 }
-function openQueue(){drawQueue();$('queuePanel').showModal()}
+function openQueue(){
+ drawQueue();$('queuePanel').showModal();$('queueRows').scrollTop=0
+ pollJobs()
+}
+function togglePhotoPause(){
+ const want=!queuePaused
+ if(!Phone.setPhotosPaused(want))return alert('无法保存队列状态，请重试。')
+ queuePaused=want
+ updateJobBar()
+ pollJobs()
+}
 function retryFailed(){enqueuePhotos(items.filter(r=>queue[r.id]&&!inFlight(r.id)),true)}
 function fillMissing(){
  const rows=items.filter(r=>r.pic&&!r.white&&!inFlight(r.id))
  if(official())return enqueuePhotos(rows,true)
  if(third())return openStudio()
- alert('请在设置中开启免费自动识别。')
+ alert('请在设置中开启免费云端识别。')
 }
+// Product IDs stay stable. Retakes get a new job key so a late result can never replace the new photo.
+const jobKey=r=>String(r.photoId||r.id)
+const failedAdds=new Set()
 const pendingPhotos=new Map(JSON.parse(localStorage.pendingPhotos||'[]'))
+function savePending(){localStorage.pendingPhotos=JSON.stringify([...pendingPhotos])}
+function clearJob(r){
+ failedAdds.delete(jobKey(r))
+ window.Phone?.clearPhoto?.(jobKey(r))
+ if(pendingPhotos.delete(r.photoId||r.id))savePending()
+ delete queue[r.id]
+}
 function rememberPhotos(rows,styled){
- for(const r of rows)if(r.pic&&!inFlight(r.id))pendingPhotos.set(r.id,styled)
- localStorage.pendingPhotos=JSON.stringify([...pendingPhotos])
+ for(const r of rows)if(r.pic&&!inFlight(r.id))pendingPhotos.set(r.photoId||r.id,styled)
+ savePending()
 }
 async function enqueuePhotos(rows,styled){
- if(!official()||!Phone.queuePhoto)return
+ if(!official()||!Phone.queuePhoto||!rows.length)return
  rememberPhotos(rows,styled)
- for(const r of rows){
-  if(!r.pic||inFlight(r.id)||!items.includes(r))continue
+ for(const [r,key] of rows.map(r=>[r,jobKey(r)])){
+  if(!r.pic||key!==jobKey(r)||inFlight(r.id)||!items.includes(r))continue
   const look=!styled?'truePhoto':/包|袋|bag|purse/i.test(r.v.slice(1,3).join('')+r.style)?'styledBag':'styledOther'
-  queue[r.id]=Phone.queuePhoto(String(r.id),look,r.pic)?'waiting':'加入失败'
-  pendingPhotos.delete(r.id)
-  localStorage.pendingPhotos=JSON.stringify([...pendingPhotos])
-  if(queue[r.id]==='waiting'&&!Phone.runPhotos())$('notice').textContent='系统暂未安排任务，请稍后再试'
+  if(Phone.queuePhoto(key,look,r.pic)){
+   failedAdds.delete(key);queue[r.id]='waiting'
+  }else{
+   failedAdds.add(key);queue[r.id]='加入失败'
+  }
+  pendingPhotos.delete(r.photoId||r.id)
+  savePending()
+  if(!queuePaused&&queue[r.id]==='waiting'&&!Phone.runPhotos())$('notice').textContent='系统暂未安排任务，请稍后再试'
   updateJobBar()
   await new Promise(ok=>setTimeout(ok,0))
  }
  pollJobs()
 }
+function photoState(cleanup=false){
+ const raw=JSON.parse(Phone.photoState()),state={}
+ for(const r of items){
+  const key=jobKey(r)
+  if(raw[key]){state[r.id]=raw[key];failedAdds.delete(key)}
+  else if(failedAdds.has(key))state[r.id]='加入失败'
+  delete raw[key]
+ }
+ if(cleanup)for(const key of Object.keys(raw))Phone.clearPhoto(key)
+ return state
+}
 let jobsReady=false
 function restoreJobs(){
  jobsReady=true
  if(!window.Phone?.photoState)return
- queue=JSON.parse(Phone.photoState())
- if(Object.values(queue).includes('waiting'))Phone.runPhotos()
+ queuePaused=!!Phone.photosPaused?.()
+ queue=photoState(true)
+ updateJobBar()
  const pending=new Map(pendingPhotos)
  pendingPhotos.clear();localStorage.removeItem('pendingPhotos')
- if(official())for(const styled of [true,false])enqueuePhotos(items.filter(r=>pending.get(r.id)===styled&&!queue[r.id]),styled)
+ if(official())for(const styled of [true,false])enqueuePhotos(items.filter(r=>pending.get(r.photoId||r.id)===styled&&!queue[r.id]),styled)
  pollJobs()
 }
+let pollAgain=false
 async function pollJobs(){
- if(checking||!window.Phone?.photoState)return
+ if(!window.Phone?.photoState)return
+ if(checking){pollAgain=true;return}
  clearTimeout(pollTimer);checking=true
  try{
-  const state=JSON.parse(Phone.photoState())
+  const state=photoState()
   const changed=JSON.stringify(queue)!==JSON.stringify(state)
   queue=state
   for(const [id,status] of Object.entries(state)){
-   const r=items.find(row=>String(row.id)===id)
-   if(!r){Phone.clearPhoto(id);delete queue[id];continue}
    if(status!=='done')continue
-   const pic=Phone.photoResult(id)
+   const r=items.find(row=>String(row.id)===id)
+   if(!r||retakeDraft?.row===r)continue
+   const key=jobKey(r)
+   const pic=Phone.photoResult(key)
    if(!pic)continue
    await savingPrice
-   if(!items.includes(r))continue
+   if(!items.includes(r)||key!==jobKey(r)||retakeDraft?.row===r)continue
    const old=r.white,previous=r.previousWhite,ok=r.ok
    if(old!==pic){
     r.white=pic;r.previousWhite=old||'';r.ok=false
     try{await storeAll([r])}catch{r.white=old;r.previousWhite=previous;r.ok=ok;throw Error()}
    }
-   Phone.clearPhoto(id);delete queue[id]
+   if(key!==jobKey(r))continue
+   Phone.clearPhoto(key);delete queue[id]
    if(current===r&&$('edit').open)showPair(r)
-   const thumb=document.querySelector('#priceRows>div[data-id="'+id+'"] img')
-   if(thumb)thumb.src=pic
+   updatePricePicture(r)
    render()
   }
-  if(Object.values(queue).includes('waiting'))Phone.runPhotos()
+  if(!queuePaused&&Object.values(queue).includes('waiting'))Phone.runPhotos()
   if(changed)updateJobBar()
  }catch{$('notice').textContent='白底图暂未保存，请检查存储空间。'}
  finally{
   checking=false
-  if(!document.hidden&&Object.keys(queue).some(inFlight))pollTimer=setTimeout(pollJobs,1800)
+  const active=Object.values(queue).some(s=>s==='running'||s==='done'||(!queuePaused&&s==='waiting'))
+  if(!document.hidden&&(active||pollAgain))pollTimer=setTimeout(pollJobs,pollAgain?0:1800)
+  pollAgain=false
  }
+}
+function updatePricePicture(r){
+ const thumb=document.querySelector('#priceRows>div[data-id="'+r.id+'"] img')
+ if(thumb)thumb.src=r.white||r.pic
+}
+function startRetake(row){
+ if(!items.includes(row)||$('busy').open)return
+ retakeDraft={row,key:jobKey(row)}
+ wait('正在打开相机…')
+ Phone.retakePhoto(retakeDraft.key)
+}
+function endRetake(){
+ if(!retakeDraft)return
+ Phone.endRetake(retakeDraft.key)
+ retakeDraft=null
+ $('beforeRetake').removeAttribute('src')
+ $('afterRetake').removeAttribute('src')
+ pollJobs()
+}
+$('retakePanel').addEventListener('close',()=>{if(!$('retakePanel').open)endRetake()})
+function receiveRetake(key,pic,error){
+ $('busy').close()
+ const row=items.find(r=>jobKey(r)===key)
+ if(!row||!pic){
+  if($('retakePanel').open)$('retakePanel').close()
+  endRetake()
+  if(key&&!row)Phone.endRetake(key)
+  if(error)alert(error)
+  return
+ }
+ retakeDraft={row,key,pic}
+ if(!$('queuePanel').open){catalog(true);openQueue()}
+ $('beforeRetake').src=row.white||row.pic
+ $('afterRetake').src=pic
+ $('retakeName').textContent=row.v[1]||styleName(row)||row.v[0]
+ const generate=$('generateRetake')
+ generate.hidden=!official()
+ generate.textContent=queuePaused?'换图并排队':'换图并生成'
+ $('useRetake').classList.toggle('dark',generate.hidden)
+ $('retakePanel').showModal()
+}
+async function saveRetake(generate){
+ const draft=retakeDraft
+ if(!draft?.pic||$('busy').open)return
+ const {row,key,pic}=draft
+ if(!items.includes(row)||jobKey(row)!==key)return
+ wait('正在保存照片…')
+ const photoId=uid()
+ try{
+  await savingPrice
+  const next={...row,photoId,pic,white:'',previousWhite:row.white||row.previousWhite||'',ok:false}
+  if(generate){pendingPhotos.set(photoId,true);savePending()}
+  await storeAll([next])
+  clearJob(row)
+  Object.assign(row,next)
+ }catch{
+  pendingPhotos.delete(photoId)
+  $('busy').close()
+  return alert('照片未替换，请检查手机存储后重试。')
+ }
+ features.delete(row)
+ updatePricePicture(row)
+ try{
+  if(generate)await enqueuePhotos([row],true)
+ }catch{
+  failedAdds.add(jobKey(row));queue[row.id]='加入失败'
+ }finally{
+  $('busy').close()
+  $('retakePanel').close()
+  render()
+ }
+ if(generate&&queue[row.id]==='加入失败')alert('照片已替换，但未能加入队列。请点重试。')
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jobsReady)pollJobs()})

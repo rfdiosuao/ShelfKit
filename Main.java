@@ -21,7 +21,9 @@ public class Main extends Activity {
   super.onWindowFocusChanged(focus);
   if(focus&&sound!=null)sound.focus();
  }
+ static final int RETAKE=7;
  WebView w; Uri photo; File pending;
+ volatile String retakeKey;
  boolean pageReady;
  Runnable deferredResult;
  final ExecutorService videoWorker=Executors.newSingleThreadExecutor();
@@ -31,6 +33,8 @@ public class Main extends Activity {
   super.onCreate(b);sound=new Shutter(this);star=new StarKey(this);updates=new Updates.Client(this);
   if(b!=null){
    photo=b.getParcelable("capture");
+   retakeKey=b.getString("retakeKey");
+   if(retakeKey!=null)PhotoJobs.queue(this).hold(retakeKey);
    String name=b.getString("export");
    if(name!=null&&name.matches("shelfkit-[0-9]+[.](xlsx|zip)"))pending=new File(getCacheDir(),name);
   }
@@ -89,6 +93,7 @@ public class Main extends Activity {
  @Override protected void onSaveInstanceState(Bundle out){
   super.onSaveInstanceState(out);
   out.putParcelable("capture",photo);
+  if(photo!=null)out.putString("retakeKey",retakeKey);
   // Only the cache filename travels through the activity state, never the workbook.
   if(pending!=null)out.putString("export",pending.getName());
  }
@@ -98,6 +103,7 @@ public class Main extends Activity {
  @Override protected void onDestroy(){
   stopVideo();videoWorker.shutdown();sound.release();
   if(isFinishing())discardExport();
+  if(retakeKey!=null)releaseRetake(retakeKey);
   w.removeJavascriptInterface("Phone");
   if(w.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)w.getParent()).removeView(w);
   w.destroy();super.onDestroy();
@@ -115,12 +121,27 @@ public class Main extends Activity {
   }
 
  }
+ void releaseRetake(String key){
+  PhotoJobs.queue(this).release(key);
+  if(key.equals(retakeKey))retakeKey=null;
+  PhotoJobs.schedule(this);
+ }
+ void retakeResult(String key,String src,String error){
+  if(src.isEmpty()&&key!=null)releaseRetake(key);
+  call("receiveRetake("+JSONObject.quote(key==null?"":key)+",'"+src+"',"+JSONObject.quote(error)+")");
+ }
  class Bridge {
   @JavascriptInterface public boolean queuePhoto(String id,String style,String pic){return PhotoJobs.add(Main.this,id,style,pic);}
   @JavascriptInterface public boolean runPhotos(){return PhotoJobs.schedule(Main.this);}
-  @JavascriptInterface public String photoState(){return PhotoJobs.status(Main.this);}
-  @JavascriptInterface public String photoResult(String id){return PhotoJobs.result(Main.this,id);}
-  @JavascriptInterface public void clearPhoto(String id){PhotoJobs.clear(Main.this,id);}
+  @JavascriptInterface public boolean photosPaused(){return PhotoJobs.queue(Main.this).paused();}
+  @JavascriptInterface public boolean setPhotosPaused(boolean pause){
+   if(!PhotoJobs.queue(Main.this).setPaused(pause))return false;
+   if(!pause)PhotoJobs.schedule(Main.this);
+   return true;
+  }
+  @JavascriptInterface public String photoState(){return new JSONObject(PhotoJobs.queue(Main.this).status()).toString();}
+  @JavascriptInterface public String photoResult(String id){return PhotoJobs.queue(Main.this).result(id);}
+  @JavascriptInterface public void clearPhoto(String id){PhotoJobs.queue(Main.this).clear(id);}
   @JavascriptInterface public boolean remembered(String url){return star.remembered(url);}
   @JavascriptInterface public boolean remember(String url,String key){return star.remember(url,key);}
   @JavascriptInterface public String version(){return updates.installed.versionName;}
@@ -141,11 +162,18 @@ public class Main extends Activity {
   @JavascriptInterface public void audition(){runOnUiThread(()->sound.play(true));}
   @JavascriptInterface public void nextFrame(int token,int index){runOnUiThread(()->{if(video!=null&&video.id==token)video.request(index);});}
   @JavascriptInterface public void stopVideo(int token){runOnUiThread(()->{if(video!=null&&video.id==token)Main.this.stopVideo();});}
+  @JavascriptInterface public void retakePhoto(String key){
+   if(!key.matches("[0-9]{1,19}"))return;
+   retakeKey=key;
+   PhotoJobs.queue(Main.this).hold(key);
+   pick(RETAKE);
+  }
+  @JavascriptInterface public void endRetake(String key){if(key.equals(retakeKey))releaseRetake(key);}
   @JavascriptInterface public void pick(int n){runOnUiThread(()->{try{
    if(isDestroyed()||isFinishing())return;
    Main.this.stopVideo();
    Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(n==2?"image/*":n==3?"video/*":"*/*");
-   if(n==1){
+   if(n==1||n==RETAKE){
     ContentValues v=new ContentValues();v.put(MediaStore.Images.Media.MIME_TYPE,"image/jpeg");
     photo=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);
     if(photo==null)throw new IOException("无法创建照片");
@@ -155,7 +183,10 @@ public class Main extends Activity {
    boolean zip=n==5&&pending!=null&&pending.getName().endsWith(".zip");
    if(n==5)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(zip?"application/zip":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,"扫货册-"+System.currentTimeMillis()+(zip?".zip":".xlsx"));
    startActivityForResult(i,n);
-  }catch(Exception e){if(n==5)discardExport();fail(e);}});}
+  }catch(Exception e){
+   if(n==RETAKE){photo=null;retakeResult(retakeKey,"","无法打开相机，请重试。");return;}
+   if(n==5)discardExport();fail(e);
+  }});}
   @JavascriptInterface public void save(String data){saveData(data,".xlsx");}
   @JavascriptInterface public void saveZip(String data){saveData(data,".zip");}
   void saveData(String data,String suffix){
@@ -355,12 +386,26 @@ public class Main extends Activity {
  }
  protected void onActivityResult(int n,int result,Intent data){
   super.onActivityResult(n,result,data);
-  if(n<1||n>6)return;
+  if(n<1||n>RETAKE)return;
   // Activity recreation can deliver the result before IndexedDB opens.
   if(!pageReady){deferredResult=()->acceptResult(n,result,data);return;}
   acceptResult(n,result,data);
  }
  void acceptResult(int n,int result,Intent data){
+  // Never treat a returning retake as a fresh scan, even after Android has recreated the activity.
+  if(n==RETAKE){
+   String key=retakeKey;
+   Uri source=photo;photo=null;
+   if(result!=RESULT_OK){retakeResult(key,"","");return;}
+   if(key==null||source==null){retakeResult(key,"","重拍没有保存，请重新拍摄。");return;}
+   new Thread(()->{
+    try{
+     Bitmap b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(),source),(d,info,src)->resize(d,info,1800));
+     retakeResult(key,jpeg(b,93),"");
+    }catch(Exception e){retakeResult(key,"","照片读取失败，请重新拍摄。");}
+   }).start();
+   return;
+  }
   if(result!=RESULT_OK){
    if(n==5)discardExport();
    if(n==1)photo=null;

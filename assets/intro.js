@@ -45,7 +45,7 @@ function launchCamera(){
   animate($('flash'),[{opacity:0},{opacity:1,offset:.22},{opacity:0}],190,325)
   animate($('wordmark'),[{opacity:0},{opacity:1,offset:.2},{opacity:1,offset:.72},{opacity:0}],500,130)
   clickTimer=setTimeout(shutter,335)
-  for(const el of document.querySelectorAll('#landing header,#hero h2,#lead,#actions,#library')){
+  for(const el of document.querySelectorAll('#landing header,#hero h2,#actions,#library')){
    const a=animate(el,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],305,590)
    a.effect.updateTiming({easing:'cubic-bezier(.18,.78,.25,1)'})
   }

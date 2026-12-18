@@ -202,6 +202,118 @@ def catalog_flow(browser):
     print('PASS: photo queue, dedup, reload, price, retry, sharing, ZIP, deletion')
 
 
+def queue_controls(browser, preview=False, width=360, height=760):
+    page=browser.new_page(viewport={"width":width,"height":height}, has_touch=True, reduced_motion="reduce")
+    page.set_default_timeout(6000)
+    errors=[]
+    page.on("pageerror",lambda exc: errors.append(exc))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.add_init_script("""window.state=JSON.parse(localStorage.status||'{}')
+      window.calls=0
+      window.photo=async n=>{
+        const image=new Image();image.src='bag'+n+'.jpg';await image.decode()
+        const c=document.createElement('canvas');c.width=image.width;c.height=image.height
+        c.getContext('2d').drawImage(image,0,0)
+        return c.toDataURL('image/jpeg')
+      }
+      window.Phone={
+        shutter(){},photosPaused(){return localStorage.paused==='yes'},
+        setPhotosPaused(v){localStorage.paused=v?'yes':'no';return true},
+        photoState(){return JSON.stringify(state)},
+        queuePhoto(key,style,pic){
+          window.lastJob={key,pic}
+          state[key]='waiting';localStorage.status=JSON.stringify(state);return true
+        },
+        runPhotos(){calls++;return true},
+        photoResult(){return window.resultPhoto},
+        clearPhoto(key){delete state[key];localStorage.status=JSON.stringify(state)},
+        retakePhoto(key){window.shooting=key},
+        endRetake(){window.shooting=''}
+      }""")
+    page.goto(URL)
+    page.wait_for_function("jobsReady")
+    page.evaluate("""async()=>{
+      const pics=await Promise.all([photo(1),photo(2),photo(3)])
+      const names=['米白色绗缝手提包','棕色手提包','红色蝴蝶结手提包']
+      items=Array.from({length:12},(_,i)=>({
+          id:112-i,pic:pics[i%3],ok:true,style:'手提包',
+          v:['SKU'+i,names[i%3],'女包','米白色','','','39.90','供货商','备注']
+      }))
+      await storeAll(items)
+      catalog(true)
+      await enqueuePhotos(items.slice(0,10),true)
+      state[112]=state[111]='running';await pollJobs()
+      prices()
+    }""")
+    page.locator('#priceQueue').tap()
+    page.locator('#pauseJobs').tap()
+    assert page.evaluate("queuePaused && Phone.photosPaused() && $('queueHint').textContent.includes('2 张')")
+    assert page.locator('#queueRows [data-state=paused]').count()==8
+    assert page.locator('#pauseJobs').inner_text()=='继续生成'
+    assert page.evaluate("$('queuePanel').scrollWidth<=$('queuePanel').clientWidth && $('queueRows').scrollWidth<=$('queueRows').clientWidth")
+    if preview:
+        page.screenshot(path='out/paused-'+str(width)+'.png')
+    page.evaluate("""async()=>{
+       window.resultPhoto=await photo(3)
+       state[112]='done';state[111]='生成失败'
+       await pollJobs()
+       localStorage.status=JSON.stringify(state)
+    }""")
+    page.reload()
+    page.wait_for_function("jobsReady && items.length===12")
+    assert page.evaluate("queuePaused && calls===0 && items[0].white && items[0].v[6]==='39.90'")
+    page.locator('#library').tap()
+    page.locator('#jobOpen').tap()
+    target='#queueRows [data-id="110"]'
+    page.locator(target+' .jobThumb').tap()
+    assert page.evaluate("shooting==='110'")
+    page.evaluate("receiveRetake('110','','')")
+    assert page.evaluate("!retakeDraft && queue[110]==='waiting' && !$('busy').open")
+    page.locator(target+' .retake').tap()
+    page.evaluate("async()=>receiveRetake(shooting,await photo(1),'')")
+    assert page.locator('#generateRetake').inner_text()=='换图并排队'
+    if preview:
+        page.screenshot(path='out/retake-'+str(width)+'.png')
+    page.locator('#retakePanel .top button').tap()
+    page.wait_for_function("!retakeDraft")
+    assert page.evaluate("async()=>items[2].pic===await photo(3) && queue[110]==='waiting'")
+    page.locator(target+' .jobThumb').tap()
+    page.evaluate("async()=>receiveRetake(shooting,await photo(2),'')")
+    page.locator('#shootAgain').tap()
+    page.evaluate("async()=>receiveRetake(shooting,await photo(1),'')")
+    page.locator('#generateRetake').tap()
+    page.wait_for_function("!retakeDraft && !$('busy').open")
+    assert page.evaluate("""async()=>{
+      const r=items[2]
+      return calls===0&&queuePaused&&items.length===12&&r.id===110&&r.v[0]==='SKU2'&&
+        r.v[6]==='39.90'&&r.v[8]==='备注'&&r.style==='手提包'&&!r.ok&&
+        r.pic===await photo(1)&&lastJob.pic===r.pic&&lastJob.key===String(r.photoId)&&
+        !state['110']&&state[r.photoId]==='waiting'
+    }""")
+    page.evaluate("state['110']='done';pollJobs()")
+    assert page.evaluate("!items[2].white && queue[110]==='waiting'")
+    page.locator('#pauseJobs').tap()
+    assert page.evaluate("!queuePaused && calls>0")
+    page.evaluate("async()=>{window.resultPhoto=await photo(2);state[items[2].photoId]='done';await pollJobs()}")
+    assert page.evaluate("items[2].white===resultPhoto && !queue[110] && !Phone.photosPaused()")
+    page.locator('#pauseJobs').tap()
+    page.locator(target+' .jobThumb').tap()
+    page.reload()
+    page.wait_for_function("jobsReady")
+    page.evaluate("async()=>receiveRetake(jobKey(items[2]),await photo(3),'')")
+    page.locator('#useRetake').tap()
+    page.wait_for_function("!retakeDraft && !$('busy').open")
+    assert page.evaluate("""async()=>items[2].pic===await photo(3)&&!!items[2].previousWhite&&
+        !items[2].white&&!queue[110]&&calls===0&&queuePaused""")
+    page.reload()
+    page.wait_for_function("jobsReady")
+    assert page.evaluate("async()=>items.length===12 && items[2].pic===await photo(3) && queuePaused && !queue[110]")
+    assert not errors,errors
+    print("PASS: pause/resume, reload, active results, retake, cancel, photo-only, stale return, camera recreation")
+    page.close()
+
+
 def free_mode(browser):
     page = browser.new_page(viewport={"width": 360, "height": 760}, has_touch=True)
     page.set_default_timeout(6000)
@@ -246,8 +358,8 @@ def updates(browser, preview=None):
     page.route("https://shelf.invalid/**",
                lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
     page.add_init_script("""window.Phone={
-      shutter(){},version(){return '1.9.1'},preload(){return true},
-      setPreload(x){window.preloading=x},
+      shutter(){},version(){return '1.11.0'},preload(){return localStorage.mockAuto!=='off'},
+      setPreload(x){localStorage.mockAuto=x?'on':'off'},
       remember(url,k){localStorage.mockURL=k?url:'';return true},
       remembered(url){return !!url&&url===localStorage.mockURL},
       update(a){window.action=a}
@@ -255,10 +367,15 @@ def updates(browser, preview=None):
     page.goto(URL)
     page.wait_for_selector("#empty",state="attached")
     assert page.evaluate("action==='auto'")
-    page.evaluate("""window.releaseMock={tag:'v1.9.2',size:986302,notes:'• 录视频时，商品识别更快了。\\n• 修复部分手机导出 Excel 时图片错位的问题。'}
+    page.evaluate("""window.releaseMock={tag:'v1.12.0',size:986302,notes:'• 录视频时，商品识别更快了。\\n• 修复部分手机导出 Excel 时图片错位的问题。'}
         ;updateState('available',0,releaseMock)""")
     assert not page.locator("#upgrade").is_visible()
-    page.locator("#newVersion").tap()
+    assert page.evaluate("!$('newVersion') && !$('lead') && $('mode').classList.contains('hasUpdate')")
+    page.locator("#mode").tap()
+    assert page.locator("#prefs #preload").is_checked()
+    assert "v1.12.0" in page.inner_text("#updateEntry")
+    page.locator("#updateEntry").tap()
+    assert len(page.inner_text("#releaseNotes").splitlines())==2
     page.locator("#upgradeAction").tap()
     assert page.evaluate("action==='download'")
     page.evaluate("updateState('loading',42,releaseMock)")
@@ -269,12 +386,20 @@ def updates(browser, preview=None):
         page.screenshot(path=preview)
     page.locator("#postpone").tap()
     page.wait_for_selector("#upgrade",state="hidden")
-    assert not page.locator("#newVersion").is_visible()
+    assert page.evaluate("!$('mode').classList.contains('hasUpdate')")
+    assert "待安装" in page.inner_text("#updateEntry")
+    page.locator("#preload").uncheck()
+    page.locator("#prefs .row button").first.tap()
+    page.wait_for_selector("#prefs",state="hidden")
+    page.locator("#mode").tap()
+    assert page.locator("#preload").is_checked()
+    page.locator("#preload").uncheck()
+    page.locator("#prefs .dark").tap()
+    assert page.evaluate("!Phone.preload()")
     page.locator("#mode").tap()
     page.locator("#updateEntry").tap()
-    page.locator("#preload").uncheck()
     page.locator("#upgradeAction").tap()
-    assert page.evaluate("!preloading&&action==='install'")
+    assert page.evaluate("!Phone.preload()&&action==='install'")
     page.evaluate("updateState('blocked',0,releaseMock)")
     assert '允许' in page.inner_text("#upgradeStatus")
     page.evaluate("updateState('error',0,releaseMock)")
@@ -284,7 +409,17 @@ def updates(browser, preview=None):
     assert page.evaluate("third()&&!secret&&!JSON.stringify(localStorage).includes('mock-only')")
     page.reload()
     page.wait_for_selector("#empty",state="attached")
-    assert page.evaluate("third()&&!secret")
+    assert page.evaluate("third()&&!secret && !window.action")
+    page.locator("#mode").tap()
+    assert not page.locator("#preload").is_checked()
+    page.locator("#updateEntry").tap()
+    assert page.evaluate("action==='check'")
+    page.evaluate("updateState('current',0,null)")
+    page.locator("#postpone").tap()
+    page.wait_for_selector("#upgrade",state="hidden")
+    page.locator("#preload").check()
+    page.locator("#prefs .dark").tap()
+    assert page.evaluate("Phone.preload() && action==='auto'")
     page.evaluate("settings();$('forgetKey').click()")
     assert page.evaluate("!third()&&!localStorage.mockURL&&!official()")
     assert not errors, errors
@@ -299,6 +434,7 @@ if __name__ == "__main__":
             run(browser)
             website(browser)
             catalog_flow(browser)
+            queue_controls(browser)
             free_mode(browser)
             updates(browser)
         finally:

@@ -86,11 +86,11 @@ footer nav{gap:12px}summary{font-size:17px}
 <a href="#demo" id="cameraArt" aria-label="试填一张商品价格表"><img class="shell" src="camera.webp" alt="扫货册小相机" width="640" height="640"></a>
 <h1>拍一排货，<span>做一张表。</span></h1>
 <p>拍张照，自动识别款式和颜色。<br>后台生成白底图，填价就能导出 Excel。</p>
-<div class="actions"><a class="pill ink" href="ShelfKit-v1.11.0.apk" download="ShelfKit-v1.11.0.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>免费下载 APK</a><a class="pill" href="#demo">用视频试一遍</a></div>
-<small>安卓版 v1.11.0　·　Android 10+　·　MIT 开源</small>
+<div class="actions"><a class="pill ink" href="ShelfKit-v1.12.0.apk" download="ShelfKit-v1.12.0.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>免费下载 APK</a><a class="pill" href="#demo">用视频试一遍</a></div>
+<small>安卓版 v1.12.0　·　Android 10+　·　MIT 开源</small>
 </section>
 <section id="demo" class="wrap">
-<div class="copy"><h2>一款一行，<br>对着图填价。</h2><p>示例表已按视频里的三款包整理好。点黄色格子填价，再导出 Excel。</p><video style="width:100%;height:240px;border-radius:22px;background:#171717;display:block;margin-bottom:14px" id="walk" src="bags.mp4" muted playsinline controls preload="metadata"></video><a href="https://github.com/rfdiosuao/ShelfKit/releases/tag/v1.11.0">查看 v1.11.0 更新</a></div>
+<div class="copy"><h2>一款一行，<br>对着图填价。</h2><p>示例表已按视频里的三款包整理好。点黄色格子填价，再导出 Excel。</p><video style="width:100%;height:240px;border-radius:22px;background:#171717;display:block;margin-bottom:14px" id="walk" src="bags.mp4" muted playsinline controls preload="metadata"></video><a href="https://github.com/rfdiosuao/ShelfKit/releases/tag/v1.12.0">查看 v1.12.0 更新</a></div>
 <form class="sheet"><div class="demohead"><h3>商品价格表</h3><button type="submit" class="pill ink">导出 Excel</button></div>
 <div class="row head"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div>
 <div id="rows"></div><small id="msg" role="status">示例商品 · 价格单位为元，仅在当前页面处理。</small></form>
@@ -99,11 +99,12 @@ footer nav{gap:12px}summary{font-size:17px}
 <details><summary>第一次用，怎么做出一张表？</summary><p>打开扫货册，点「拍照」，正对货架，等画面清晰再按快门。也可以录视频或导入相册。拍完核对表里的款式和颜色，在黄色格子里填拿货价，再点「导出 Excel」。想先练习，点「试用示例」就能用三款包走一遍。</p></details>
 <details><summary>免费能用多少次？</summary><p>不用登录、订阅或填写密钥。每个公网 IP 每天可识别 60 张、生成 10 张白底图，同一 Wi-Fi 下的设备可能共用次数。视频按抽取的画面张数计算。全站每天共 300 次识别、50 次生图，北京时间零点重置。任一额度用完，仍可手动录入、改价和导出。</p></details>
 <details><summary>怎么把实拍图换成白底图？</summary><p>免费模式默认自动生成。识别完就能填价或切到其他应用，最多同时生成两张。点「白底图队列」看进度或重试。完成后主图自动换新，打开商品可对照原图，核对颜色和配件。省电或断网时可能暂停。自动生图可在设置里关闭。</p></details>
+<details><summary>能暂停生成，单独重拍一件吗？</summary><p>在商品库或价格表里打开白底图队列，点「暂停生成」。已发出的图片可能会完成，剩下的等你点「继续生成」。点商品缩略图就能重拍，选「只用新照片」或排队生成白底图，价格和商品资料都保留。</p></details>
 <details><summary>有漏掉或重复的商品怎么办？</summary><p>系统会跳过高度相似的商品。填价时点「补录」添加漏掉的款，点「删除重复项」删掉多余的行。商品库支持多选分享、删除和导出建站包。</p></details>
 <details><summary>怎么拍，识别更清楚？</summary><p>正对货架，每次拍一排，建议每段 10 到 20 秒。移动慢一点，让商品完整入镜。每段最多抽取 12 帧，识别后可以改正款式、颜色，删掉重复款。</p></details>
-<details><summary>照片和价格会传到哪里？</summary><p>价格和商品记录保存在手机上。免费识别默认开启，照片、视频抽帧或商品裁图会发到扫货册云端，由模型处理。想离线录入，可在设置中关闭「免费自动识别」并留空第三方密钥。自带第三方 AI 时，图片会发给你选择的服务商，可能产生费用。</p></details>
+<details><summary>照片和价格会传到哪里？</summary><p>价格和商品记录保存在手机上。免费识别默认开启，照片、视频抽帧或商品裁图会发到扫货册云端，由模型处理。想离线录入，可在设置中关闭「免费云端识别」并留空第三方密钥。自带第三方 AI 时，图片会发给你选择的服务商，可能产生费用。</p></details>
 <details><summary>导出的表格还能改吗？</summary><p>可以。拿货价是可编辑的数字，款式和颜色是可编辑的文字，图片嵌在表格里。需要保留实拍图、白底图和备注时，请使用商品库里的「导出全部」。</p></details>
-<details><summary>装过旧版，怎么升级？</summary><p>在安卓手机上下载新版 APK，直接覆盖安装，保留原来的商品。不要先卸载。以后可在「设置」里点「检查更新」。</p></details>
+<details><summary>装过旧版，怎么升级？</summary><p>在安卓手机上下载新版 APK，直接覆盖安装，保留原来的商品。不要先卸载。点右上角齿轮，在设置里打开「自动更新」或点「检查更新」。自动更新只在非计费网络下载，安装前会询问你。</p></details>
 </section></main>
 <footer><a class="brand" href="#start">扫货册</a><nav><a href="https://github.com/rfdiosuao/ShelfKit/issues">反馈问题</a><a href="https://github.com/rfdiosuao/ShelfKit/blob/main/LICENSE">MIT License</a><a href="#start">回到顶部</a></nav></footer>
 <script src="demo.js"></script></html>

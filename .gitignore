@@ -22,3 +22,5 @@
 **/*.apk
 
 !/PhotoJobs.java
+!/PhotoQueue.java
+!/PhotoQueueTest.java

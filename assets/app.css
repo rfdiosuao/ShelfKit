@@ -45,7 +45,6 @@ h1:after{content:"";width:6px;height:6px;background:var(--accent);border-radius:
 #finder i:nth-child(4){bottom:0;transform:rotate(270deg)}
 #flash{position:absolute;left:70%;top:30%;transform:translate(-50%,-50%);width:52%;aspect-ratio:1;opacity:0;background:radial-gradient(closest-side,#fff 4%,#fffdf3e0 17%,#fff4e478 42%,#fff0 100%)}
 #hero h2{font-size:clamp(26px,7.65vw,39px);font-weight:745;line-height:1.3;letter-spacing:-.052em;text-wrap:balance}
-#hero p{font-size:clamp(13px,3.6vw,16px);margin-top:10px;text-wrap:balance}
 #actions{display:grid;gap:11px}
 #actions button{height:55px;background:var(--bg);gap:11px;font-size:16px;font-weight:550}
 #actions .dark{height:60px;background:linear-gradient(#252629,#141516);font-size:18px;color:white;font-weight:630;box-shadow:inset 0 1px 1px #ffffff30,0 6px 16px #181b2017}
@@ -150,7 +149,7 @@ label input{display:block;width:100%;padding:13px 15px;margin-top:5px;border-rad
 .line{gap:12px;justify-content:space-between;margin:4px 0 12px;padding:12px 14px;border-radius:18px;background:var(--bg);color:var(--ink);font-size:15px;font-weight:590}
 .line small{display:block;font-weight:430;font-size:12px}
 .line input{margin:0;flex:none;accent-color:var(--accent);width:21px;height:21px;padding:0}
-.line input[role=switch]{width:46px;height:28px;appearance:none;position:relative;background:#b4b6ba;cursor:pointer}
+.line input[role=switch]{width:46px;height:28px;border-radius:100px;appearance:none;position:relative;background:#b4b6ba;cursor:pointer}
 .line input[role=switch]:before{content:"";width:22px;height:22px;border-radius:50%;background:white;box-shadow:0 1px 3px #19161325;position:absolute;top:3px;left:3px}
 .line input[role=switch]:checked{background:var(--accent)}
 .line input[role=switch]:checked:before{transform:translateX(18px)}
@@ -243,7 +242,6 @@ details[open] summary{padding-bottom:6px}
  #landing{padding-bottom:4px}
  #hero{padding:10px 0 18px}
  #cameraArt{--side:clamp(124px,29vh,190px);margin-bottom:16px}
- #hero p{margin-top:6px}
  #actions button{height:48px}
  #actions .dark{height:52px}
  #library{min-height:52px;margin-top:5px}
@@ -253,7 +251,6 @@ details[open] summary{padding-bottom:6px}
  header{grid-column:1/-1;height:60px}
  #hero{grid-column:1;grid-row:2/5;padding:6px}
  #hero h2{font-size:22px}
- #hero p{font-size:13px;max-width:100%}
  #actions{align-self:end}
  #library{grid-column:2;margin-bottom:3vh}
  #cameraArt{--side:clamp(115px,38vh,190px)}
@@ -273,12 +270,40 @@ details[open] summary{padding-bottom:6px}
 #jobBar #batchWhite{margin:0;flex:1;color:var(--warm);background:var(--soft)}
 #priceActions{padding:4px 0 12px;gap:4px}
 #priceActions button{padding:0 7px;flex:1;white-space:nowrap}
-#queueSummary{margin-bottom:12px}
-#queueRows img{width:58px;height:58px;border-radius:12px;object-fit:contain;background:var(--bg)}
-#queueRows>div{padding:10px 0;border-bottom:1px solid var(--line)}
-#queueRows span{flex:1;overflow-wrap:anywhere}
-#queueRows button{font-size:13px;color:var(--warm);max-width:46%}
-#retryJobs{position:sticky;bottom:4px;width:100%;margin:16px 0}
+#queuePanel[open]{display:flex;flex-direction:column;overflow:hidden}
+#queueControls{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 0 12px}
+#queueSummary{font-size:14px;line-height:1.55}
+#pauseJobs{flex:none;padding-inline:16px;font-size:14px;gap:6px}
+#pauseJobs svg{width:17px;height:17px;stroke-width:2.7}
+#queueHint{margin:-2px 0 10px;color:var(--warm);font-size:13px}
+#queueRows{min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
+#queueRows>div{gap:12px;padding:12px 0}
+#queueRows>div+div{border-top:1px solid var(--line)}
+#queueRows button{padding:0}
+#queueRows .jobThumb{flex:none;border-radius:15px;overflow:hidden;background:var(--bg)}
+#queueRows img{width:62px;height:62px;object-fit:contain}
+#queueRows .jobInfo{flex:1;align-items:start;flex-direction:column;gap:3px;border-radius:8px;text-align:left}
+#queueRows .jobInfo span{display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queueRows small{font-size:13px;line-height:1.4;font-weight:440}
+#queueRows [data-state="running"] small,#queueRows [data-state="paused"] small,#queueRows .retry{color:var(--warm)}
+#queueRows .retry{font-size:14px;min-width:44px}
+#queueRows .retake{flex:none;font-size:14px;background:var(--bg);padding:0 13px;gap:5px}
+.retake svg,#shootAgain svg{width:17px;height:17px}
+#retryJobs{flex:none;width:100%;margin-top:10px;background:var(--soft);color:var(--warm)}
+#retakePair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 14px}
+#retakePair img{display:block;width:100%;height:clamp(110px,26vh,260px);object-fit:contain;background:var(--bg);border-radius:18px}
+#retakePanel{text-align:center}
+#retakePair figcaption{font-size:13px;color:var(--grey);margin-top:8px}
+#retakeName{overflow-wrap:anywhere;color:var(--ink);font-size:16px;font-weight:620}
+#shootAgain{color:var(--warm);font-size:14px}
+#retakePanel .row{margin-top:0}
+@media(max-width:365px){
+ #queueRows>div{gap:8px}
+ #queueRows .retake{padding:0 11px}
+ #queueRows img{width:54px;height:54px}
+ #pauseJobs{padding-inline:12px}
+ #queueSummary{font-size:13px}
+}
 #bulk{position:fixed;bottom:0;left:50%;width:100%;max-width:860px;transform:translateX(-50%);padding:5px var(--edge) calc(12px + var(--safe));background:white;border-radius:24px 24px 0 0;box-shadow:0 -6px 32px #16171912;z-index:4}
 #bulk button{font-size:14px;padding:0 9px}
 #bulkDelete,.removeRow{color:#b22d19}
@@ -308,19 +333,27 @@ details[open] summary{padding-bottom:6px}
 #trial #saveBags,#skipClip,#fillBags{width:100%}
 #fillBags{margin-top:10px}
 
-#hero #lead{margin-top:6px;padding:0 14px;background:transparent;color:#a53f10;font-size:15px}
 
 #mode{position:relative}
 #mode.hasUpdate:after{content:'';position:absolute;right:4px;top:3px;width:8px;height:8px;border-radius:50%;background:#d44a0b}
-#hero #newVersion{margin-top:6px;padding:0 18px;border-radius:32px;font-size:14px;color:#943707;background:#fff0e5}
-#updateEntry,#forgetKey{width:100%;margin:8px 0}
+#forgetKey{width:100%;margin:8px 0}
+#prefs>.line,#prefs>details,#updateEntry{margin:0;background:none;border-radius:0;border-bottom:1px solid var(--line)}
+#prefs>.line{padding:14px 2px;min-height:64px}
+#prefs>.line label{margin:0;font:inherit;color:inherit}
+#prefs>.line small{margin-top:3px;line-height:1.5}
+#prefs>details{padding:2px}
+#prefs>details[open]{padding-bottom:12px}
+#prefs summary{font-size:15px;font-weight:590;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:58px}
+#prefs summary::-webkit-details-marker{display:none}
+#prefs summary::after{content:"";width:7px;height:7px;margin-right:6px;border:solid var(--grey);border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+#prefs details[open] summary::after{transform:rotate(225deg)}
+#updateEntry{width:100%;min-height:62px;padding:8px 2px;border-bottom:0;gap:5px}
+#updateHint{margin-left:auto;font-size:14px;font-weight:450}
+#updateHint.available{color:var(--warm)}
+#updateEntry svg{width:16px;height:16px;color:var(--grey)}
+#prefs .row{margin-top:0}
 #upgrade p{margin:12px 0;font-size:15px;line-height:1.65}
 #upgrade #installed{font-size:14px;color:var(--grey)}
 #upgrade #releaseNotes{color:var(--ink);line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
 #upgrade #transfer{width:100%;accent-color:#dc581b}
 #upgrade .row{margin:18px 0}
-
-@media(prefers-reduced-motion:no-preference){
- #newVersion:not([hidden]){animation:updateIn .38s var(--ease) both}
- @keyframes updateIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-}
