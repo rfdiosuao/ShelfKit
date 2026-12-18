@@ -2,61 +2,49 @@ package cn.shelfkit.scan;
 
 import android.app.Activity;
 import android.app.NotificationManager;
-import android.content.res.AssetFileDescriptor;
-import android.media.AudioAttributes;
-import android.media.AudioManager;
-import android.media.MediaPlayer;
-import java.io.IOException;
+import android.media.*;
+import android.os.SystemClock;
+import android.view.HapticFeedbackConstants;
 
-/** A short local UI sound. Never request audio focus or change system volume. */
+// Preload before WebView startup so the sound lands with the shutter, not after it.
 final class Shutter {
-    private static MediaPlayer player;
-
-    private static boolean audible(Activity activity) {
-        AudioManager audio = activity.getSystemService(AudioManager.class);
-        NotificationManager notices = activity.getSystemService(NotificationManager.class);
-        return !activity.isFinishing() && !activity.isDestroyed()
-            && audio != null && audio.getRingerMode() == AudioManager.RINGER_MODE_NORMAL
-            && audio.getStreamVolume(AudioManager.STREAM_SYSTEM) > 0
-            && audio.getStreamVolume(AudioManager.STREAM_MUSIC) > 0
-            && notices != null
-            && notices.getCurrentInterruptionFilter() == NotificationManager.INTERRUPTION_FILTER_ALL;
+    private SoundPool pool;
+    private int sample;
+    private boolean ready;
+    private long pending;
+    private final Activity owner;
+    Shutter(Activity a){
+        owner=a;
+        try{
+            AudioAttributes attr=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+            pool=new SoundPool.Builder().setAudioAttributes(attr).setMaxStreams(1).build();
+            pool.setOnLoadCompleteListener((p,id,status)->{
+                if(p!=pool)return;
+                ready=status==0;
+                if(ready&&pending>SystemClock.uptimeMillis())play(false);
+            });
+            try(android.content.res.AssetFileDescriptor fd=a.getAssets().openFd("shutter.wav")){
+                sample=pool.load(fd,1);
+            }
+        }catch(Exception e){release();}
     }
-
-    // All callbacks and bridge entry points run on the activity's main thread.
-    static void play(Activity activity) {
-        if (player != null) return;
-        try (AssetFileDescriptor sound = activity.getAssets().openFd("shutter.wav")) {
-            if (!audible(activity)) return;
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-            player.setDataSource(sound);
-            player.setOnCompletionListener(p -> { if (p == player) release(); });
-            player.setOnErrorListener((p, what, extra) -> {
-                if (p == player) release();
-                return true;
-            });
-            player.setOnPreparedListener(p -> {
-                if (p != player) return;
-                try {
-                    if (activity.hasWindowFocus() && audible(activity)) p.start();
-                    else release();
-                } catch (RuntimeException ignored) {
-                    release();
-                }
-            });
-            player.prepareAsync();
-        } catch (IOException | RuntimeException ignored) {
-            // A missing sound or an unavailable audio device must not block launch.
-            release();
+    void play(boolean preview){
+        if(owner.isFinishing()||owner.isDestroyed())return;
+        AudioManager am=owner.getSystemService(AudioManager.class);
+        NotificationManager nm=owner.getSystemService(NotificationManager.class);
+        if(am==null||nm==null||am.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL||
+           nm.getCurrentInterruptionFilter()!=NotificationManager.INTERRUPTION_FILTER_ALL||
+           am.getStreamVolume(AudioManager.STREAM_MUSIC)==0){
+            if(preview)android.widget.Toast.makeText(owner,"请检查媒体音量、静音和勿扰设置",0).show();
+            return;
         }
+        if(!ready||!owner.hasWindowFocus()){pending=SystemClock.uptimeMillis()+500;return;}
+        pending=0;
+        owner.getWindow().getDecorView().performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        if(pool.play(sample,1,1,1,0,1)==0&&preview)
+            android.widget.Toast.makeText(owner,"暂时无法播放快门声",0).show();
     }
-
-    static void release() {
-        if (player == null) return;
-        player.release();
-        player = null;
-    }
+    void focus(){if(pending>SystemClock.uptimeMillis())play(false);}
+    void release(){if(pool!=null)pool.release();pool=null;ready=false;pending=0;}
 }

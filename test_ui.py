@@ -145,6 +145,63 @@ def website(browser):
     page.close()
 
 
+def catalog_flow(browser):
+    page = browser.new_page(viewport={"width": 360, "height": 760}, has_touch=True)
+    page.set_default_timeout(6000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(exc))
+    page.route("https://shelf.invalid/**",
+               lambda route: route.fulfill(path="assets/" + route.request.url.split("/")[-1]))
+    page.add_init_script("""window.Phone={
+      shutter(){},pick(){},ai(){window.sent=true},
+      queuePhoto(id,style,pic){localStorage.task=id;localStorage.state='waiting';return true},
+      runPhotos(){return true},
+      photoState(){return JSON.stringify(localStorage.task?{[localStorage.task]:localStorage.state}:{})},
+      clearPhoto(){localStorage.removeItem('task')},
+      photoResult(){return items[0].pic.replace('jpeg','jpg')},
+      stageImage(){return true},shareImages(){window.shared=true;idle()},
+      saveZip(data){window.archive=data;idle()}
+    }""")
+    page.goto(URL)
+    page.wait_for_function("jobsReady")
+    page.evaluate("""async()=>{
+      const image=new Image();image.src='bag1.jpg';await image.decode()
+      const c=document.createElement('canvas');c.width=image.width;c.height=image.height
+      c.getContext('2d').drawImage(image,0,0)
+      pick(1);receive(c.toDataURL('image/jpeg'))
+    }""")
+    page.wait_for_function("window.sent")
+    page.evaluate("""async()=>{
+      const row={box:[0,0,1000,1000],color:'白',name:'包'}
+      await answer(JSON.stringify([row,row]))
+    }""")
+    page.wait_for_function("items.length===1 && skipped===1 && localStorage.task")
+    page.locator('#priceRows input').first.fill('39.90')
+    page.evaluate("savingPrice")
+    page.wait_for_function("document.body.scrollWidth<=innerWidth && !$('busy').open")
+    page.reload()
+    page.wait_for_function("jobsReady && items.length && inFlight(items[0].id)")
+    page.evaluate("localStorage.state='生成失败';pollJobs()")
+    page.evaluate("retryFailed()")
+    page.wait_for_function("localStorage.state==='waiting' && !checking")
+    page.evaluate("localStorage.state='done';pollJobs()")
+    assert page.evaluate("items[0].v[6]==='39.90' && items[0].white!==items[0].pic && !!items[0].white")
+    assert page.evaluate("uniqueCrops(items).then(rows=>!rows.length)")
+    page.evaluate("catalog(true);toggleSelect(true);$('allVisible').click();shareSelected()")
+    page.wait_for_function("window.shared")
+    page.evaluate("sitePack(selectedGoods())")
+    with ZipFile(BytesIO(b64decode(page.evaluate("archive")))) as z:
+        assert not z.testzip() and len(z.namelist())==3
+        csv=z.read('products.csv').decode('utf-8-sig')
+        assert '39.90' not in csv and 'draft' in csv
+        assert all(n in csv for n in z.namelist() if n.endswith('.jpg'))
+    page.on('dialog',lambda d:d.accept())
+    page.evaluate("deleteRows(selectedGoods())")
+    assert page.evaluate("!items.length") and not errors, errors
+    page.close()
+    print('PASS: photo queue, dedup, reload, price, retry, sharing, ZIP, deletion')
+
+
 def free_mode(browser):
     page = browser.new_page(viewport={"width": 360, "height": 760}, has_touch=True)
     page.set_default_timeout(6000)
@@ -160,7 +217,7 @@ def free_mode(browser):
     page.goto(URL)
     page.wait_for_selector("#empty", state="attached")
     assert page.evaluate("official() && !secret && !document.querySelector('#star')")
-    assert page.locator("#record.dark").is_visible()
+    assert page.locator("#shoot.dark").is_visible()
     page.evaluate("""async()=>{
       const img=new Image();img.src='bag1.jpg';await img.decode()
       const c=document.createElement('canvas');c.getContext('2d').drawImage(img,0,0)
@@ -241,6 +298,7 @@ if __name__ == "__main__":
         try:
             run(browser)
             website(browser)
+            catalog_flow(browser)
             free_mode(browser)
             updates(browser)
         finally:

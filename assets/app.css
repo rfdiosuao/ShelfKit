@@ -264,7 +264,40 @@ details[open] summary{padding-bottom:6px}
 }
 
 #actions{grid-template-columns:1fr 1fr}
-#record{grid-column:1/-1}
+#actions #record{height:60px;background:#f0f0ed;font-size:18px}
+#actions #tryVideo,#actions button:last-child{font-size:14px;height:44px;background:transparent;color:var(--grey)}
+#multi{margin-left:auto;background:var(--bg)}
+#jobBar,#priceActions,#bulk>div,#queueRows>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#jobBar{margin:0 0 12px}
+#jobBar button,#priceActions button,#hear{font-size:13px;min-height:40px;padding:0 10px;background:var(--bg)}
+#jobBar #batchWhite{margin:0;flex:1;color:var(--warm);background:var(--soft)}
+#priceActions{padding:4px 0 12px;gap:4px}
+#priceActions button{padding:0 7px;flex:1;white-space:nowrap}
+#queueSummary{margin-bottom:12px}
+#queueRows img{width:58px;height:58px;border-radius:12px;object-fit:contain;background:var(--bg)}
+#queueRows>div{padding:10px 0;border-bottom:1px solid var(--line)}
+#queueRows span{flex:1;overflow-wrap:anywhere}
+#queueRows button{font-size:13px;color:var(--warm);max-width:46%}
+#retryJobs{position:sticky;bottom:4px;width:100%;margin:16px 0}
+#bulk{position:fixed;bottom:0;left:50%;width:100%;max-width:860px;transform:translateX(-50%);padding:5px var(--edge) calc(12px + var(--safe));background:white;border-radius:24px 24px 0 0;box-shadow:0 -6px 32px #16171912;z-index:4}
+#bulk button{font-size:14px;padding:0 9px}
+#bulkDelete,.removeRow{color:#b22d19}
+#catalog.choosing{padding-bottom:calc(128px + var(--safe))}
+#list .mark{width:26px;height:26px;font-size:16px;justify-content:center;padding:0;border:1px solid #ddd}
+#list article[aria-pressed=true] .mark{background:var(--ink);border-color:var(--ink);color:white}
+#list article[aria-pressed=true] img{outline:2px solid var(--ink);outline-offset:-2px}
+#list article i{position:absolute;right:6px;top:9px;padding:4px 8px;background:var(--soft);color:var(--warm);font:500 11px Shelf,system-ui;border-radius:20px}
+#list.compact article i{position:static;flex:none}
+#list.compact article:has(i) em:not(.mark){display:none}
+#priceRows>div{position:relative}
+#priceRows small{position:absolute;bottom:0;left:0;max-width:24%;background:var(--soft);color:var(--warm);border-radius:6px;padding:0 5px;font-size:11px}
+#priceRows small:empty,.removeRow{display:none}
+.correcting .removeRow{display:flex;position:absolute;right:0;background:#fff0ea}
+.correcting span:nth-of-type(2){visibility:hidden}
+#hear{flex:none;margin-left:auto}
+@media(max-height:740px){#actions #record{height:52px}}
+@media(max-width:365px){#bulk button,#priceActions button{font-size:12px;padding:0 5px}}
+
 #bagClip{display:block;width:100%;height:42vh;object-fit:contain;background:#151515;border-radius:24px}
 #trial p{font-size:14px;line-height:1.65;color:#59605f;margin:12px 0}
 #trial label{display:grid;align-items:center;grid-template-columns:18% 1fr 29%;gap:10px;padding:9px 0;border-bottom:1px solid #eee;font-size:15px}

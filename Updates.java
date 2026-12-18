@@ -14,22 +14,31 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 
-// A single read-only URI for the system installer. No other cache files are exposed.
+// Only the installer and individually granted temporary product photos are readable.
 public final class Updates extends ContentProvider {
  static final String MIME="application/vnd.android.package-archive";
  static File file(Context c){return new File(c.getCacheDir(),"ShelfKit.apk");}
  static Uri uri(Context c){return Uri.parse("content://"+c.getPackageName()+".updates/ShelfKit.apk");}
  public boolean onCreate(){return true;}
- public String getType(Uri u){return uri(getContext()).equals(u)?MIME:null;}
+ static Uri imageUri(Context c,String name){
+  return Uri.parse("content://"+c.getPackageName()+".updates/shared/"+name);
+ }
+ private File resolve(Uri u){
+  if(uri(getContext()).equals(u))return file(getContext());
+  String name=u.getLastPathSegment();
+  if(name==null||!name.matches("[0-9a-f-]{36}[.]jpg")||!imageUri(getContext(),name).equals(u))return null;
+  return new File(new File(getContext().getCacheDir(),"shared"),name);
+ }
+ public String getType(Uri u){return resolve(u)==null?null:uri(getContext()).equals(u)?MIME:"image/jpeg";}
  public ParcelFileDescriptor openFile(Uri u,String mode)throws FileNotFoundException{
   if(getType(u)==null||!"r".equals(mode))throw new FileNotFoundException();
-  return ParcelFileDescriptor.open(file(getContext()),ParcelFileDescriptor.MODE_READ_ONLY);
+  return ParcelFileDescriptor.open(resolve(u),ParcelFileDescriptor.MODE_READ_ONLY);
  }
  public Cursor query(Uri u,String[] fields,String where,String[] args,String sort){
   if(getType(u)==null)return null;
   if(fields==null)fields=new String[]{OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE};
   MatrixCursor cursor=new MatrixCursor(fields);MatrixCursor.RowBuilder row=cursor.newRow();
-  for(String f:fields)row.add(OpenableColumns.SIZE.equals(f)?Long.valueOf(file(getContext()).length()):OpenableColumns.DISPLAY_NAME.equals(f)?"ShelfKit.apk":null);
+  for(String f:fields)row.add(OpenableColumns.SIZE.equals(f)?Long.valueOf(resolve(u).length()):OpenableColumns.DISPLAY_NAME.equals(f)?resolve(u).getName():null);
   return cursor;
  }
  public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}

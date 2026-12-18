@@ -27,7 +27,7 @@ if ($Release) {
     }
 }
 Invoke-BuildStep "$b/aapt.exe" package -f -M $manifest -S res -A assets -I $jar -F out/base.apk
-Invoke-BuildStep javac -encoding UTF-8 --release 8 -classpath $jar -d out/classes Main.java Shutter.java StarKey.java Updates.java
+Invoke-BuildStep javac -encoding UTF-8 --release 8 -classpath $jar -d out/classes Main.java Shutter.java StarKey.java Updates.java PhotoJobs.java
 Invoke-BuildStep jar cf out/code.jar -C out/classes .
 Invoke-BuildStep "$b/d8.bat" --min-api 29 --lib $jar --output out/dex out/code.jar
 Push-Location out/dex

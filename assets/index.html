@@ -27,12 +27,13 @@
    <span class="shell"><img src="camera.webp" width="640" height="640" alt=""><span id="flash"></span></span>
    <span id="wordmark" aria-hidden="true">扫货册<span>ShelfKit</span></span>
   </button>
-  <h2>拍一排货，做一张表</h2>
+  <h2>拍一面墙，做一张表</h2>
   <button id="lead" onclick="settings()">免费云端识别 · 可关闭 ›</button>
   <button id="newVersion" hidden onclick="showUpdate()"></button>
  </div>
  <div id="actions">
-  <button class="dark" id="record" onclick="pick(6)"><i data-icon="video"></i>录视频</button>
+  <button class="dark" id="shoot" onclick="pick(1)"><i data-icon="camera"></i>拍照</button>
+  <button id="record" onclick="pick(6)"><i data-icon="video"></i>录视频</button>
   <button id="tryVideo"><i data-icon="play"></i>试用示例</button>
   <button onclick="$('source').showModal()"><i data-icon="photo"></i>导入文件</button>
  </div>
@@ -86,17 +87,31 @@
  <div id="catalogHead">
   <button onclick="catalog(false)" aria-label="返回首页"><i data-icon="back"></i></button>
   <h2>商品库</h2>
-  <button id="batchWhite" onclick="openStudio()">白底图</button>
-  <button class="dark" onclick="pick(1)"><i data-icon="camera"></i>拍照</button>
+  <button id="multi" onclick="toggleSelect(!selecting)">多选</button>
+  <button class="dark normalAction" onclick="pick(1)"><i data-icon="camera"></i>拍照</button>
  </div>
  <div class="tools">
   <div class="search"><i data-icon="search"></i><input type="search" aria-label="搜索商品" id="query" placeholder="搜索商品、SKU" oninput="queueSearch()"></div>
-  <button id="priceBtn" onclick="prices()">填价</button>
-  <button onclick="$('sheet').showModal()"><i data-icon="sheet"></i>Excel</button>
+  <button class="normalAction" id="priceBtn" onclick="prices()">填价</button>
+  <button class="normalAction" onclick="$('sheet').showModal()"><i data-icon="sheet"></i>Excel</button>
+ </div>
+ <div id="jobBar" hidden>
+  <button id="batchWhite" onclick="fillMissing()">一键生成白底图</button>
+  <button id="jobOpen" onclick="openQueue()">队列</button>
  </div>
  <div id="notice" role="status"></div><div id="tabs"></div><section id="list"></section>
  <button id="moreItems" hidden>显示更多</button>
+ <div id="bulk" hidden>
+  <div><strong id="chosenCount">已选 0 件</strong><button id="allVisible">全选结果</button></div>
+  <div><button id="bulkWhite" class="dark" onclick="openStudio(null,selectedGoods())">白底图</button><button id="bulkShare" onclick="shareSelected()">分享图片</button><button id="bulkSite" onclick="sitePack(selectedGoods())">建站包</button><button id="bulkDelete" onclick="deleteRows(selectedGoods())">删除</button></div>
+ </div>
 </main>
+<dialog id="queuePanel"><h2>白底图队列</h2><p id="queueSummary"></p><div id="queueRows"></div>
+ <button class="dark" id="retryJobs" onclick="retryFailed()">重试失败项</button></dialog>
+<dialog id="repair"><h2>补录漏掉的商品</h2>
+ <button class="choice" onclick="supplementFrom(1)">拍照补录</button>
+ <button class="choice" onclick="supplementFrom(2)">从相册框选</button>
+ <button class="choice" onclick="supplementFrom(3)">从视频逐帧框选</button></dialog>
 <dialog id="studio"><h2>生成白底图</h2>
 <div id="samples"></div>
 <div id="looks"><button id="beautify" onclick="chooseLook(true)">电商棚拍</button><button id="keep" onclick="chooseLook(false)">保留原貌</button></div>
@@ -106,12 +121,14 @@
  <div class="top"><button id="px" aria-label="返回商品库" onclick="this.closest('dialog').close()"><i data-icon="back"></i></button>
   <h2 id="priceTitle">商品价格表</h2><button class="dark" onclick="priceBook()">导出 Excel</button></div>
  <div class="ph"><b>图片</b><b>拿货价</b><b>款式</b><b>颜色</b></div>
+ <div id="priceActions"><button onclick="$('repair').showModal()">＋ 补录</button><button id="fixPrices" onclick="toggleCorrections()">删除重复项</button><button id="priceQueue" onclick="openQueue()">白底图队列</button></div>
  <div id="priceFeedback" role="status">点浅黄色格子填价，款式和颜色也能直接改。</div>
  <div id="priceRows"></div>
 </dialog>
 <dialog id="sheet">
  <h2>Excel 表格</h2>
  <p>只要图片和价格，点商品库的「填价」。备份商品时选「导出全部」，可保留原图、白底图、供应商和备注。</p>
+ <button class="studioLink" onclick="sitePack(items)">导出建站包 · CSV 和商品图片</button>
  <button class="studioLink" onclick="openStudio()">批量生成白底图 · GPT Image 2.5</button>
  <div class="row"><button onclick="$('sheet').close();pick(4)">导入 XLSX</button><button class="dark" onclick="$('sheet').close();exportBook()">导出全部</button></div>
 </dialog>
@@ -130,7 +147,7 @@
 <dialog id="prefs">
  <h2>设置</h2>
  <label class="line"><span>免费自动识别<small>每天每个公网 IP 可识别 60 张、生成 10 张。视频按抽帧张数计算，全站额度用完后可手动录入。</small></span><input id="freeAI" type="checkbox" role="switch"></label>
- <label class="line"><span>启动快门声<small>遵循手机的静音和勿扰设置</small></span><input id="soundOn" type="checkbox" role="switch" aria-label="启动快门声"></label>
+ <label class="line"><span>启动快门声<small>跟随媒体音量，尊重静音和勿扰</small></span><button type="button" id="hear" onclick="event.preventDefault();Phone.audition()">试听</button><input id="soundOn" type="checkbox" role="switch" aria-label="启动快门声"></label>
  <details id="aiOptions">
   <summary>自带第三方 AI（可选）</summary>
   <p>选择第三方后，照片和视频抽帧会发给你的服务商，可能产生费用。可选择在本机加密保存密钥。</p>
@@ -140,7 +157,7 @@
   <label class="line"><span>在本机记住密钥</span><input type="checkbox" id="rememberKey" role="switch"></label>
   <button id="forgetKey" type="button" hidden>删除已保存的密钥</button>
  </details>
-  <label class="line"><span>扫描后自动生成白底图<small>本次开启，按商品逐张生成</small></span><input type="checkbox" id="autoWhite"></label>
+  <label class="line"><span>扫描后自动生成白底图<small>默认电商棚拍，保留实拍原图</small></span><input type="checkbox" id="autoWhite"></label>
 
  <button id="updateEntry" onclick="showUpdate()">检查更新</button>
  <div class="row"><button onclick="dismiss($('prefs'))">取消</button><button class="dark" onclick="configure()">保存</button></div>
@@ -160,6 +177,9 @@
 <script>
 const $=id=>document.getElementById(id),cols=['SKU','商品名称','分类','颜色','规格','材质','采购价','供应商','备注'],headers=['商品图片',...cols,'状态','款式']
 let db,items=[],filter=0,frameCount=0,videoId=0,idx=0,img,selection,start,current,secret='',endpoint=localStorage.url||'',modelId=localStorage.model||'',added=0
+</script>
+<script src="goods.js"></script>
+<script>
 const req=indexedDB.open('shelf',1)
 req.onupgradeneeded=()=>req.result.createObjectStore('goods',{keyPath:'id'})
 req.onsuccess=()=>{
@@ -169,7 +189,7 @@ req.onsuccess=()=>{
   items=q.result.reverse()
   if(items.length)serial=items[0].id
   render()
-  window.Phone?.ready?.()
+  restoreJobs();window.Phone?.ready?.()
  }
  q.onerror=()=>problem('读取商品失败，请重启应用。')
 }
@@ -232,6 +252,7 @@ function move(el,frames,ms=320,delay=0){
  return el.animate(frames,{duration:ms,delay,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'})
 }
 function catalog(open){
+ if(!open&&selecting)toggleSelect(false)
  $('landing').hidden=open;$('catalog').hidden=!open
  window.scrollTo(0,0)
  const view=open?$('catalog'):$('landing')
@@ -288,6 +309,7 @@ document.querySelectorAll('dialog:not(#busy)').forEach(d=>{
 function goBack(){
  const d=$('busy').open?$('busy'):dialogs.slice().reverse().find(el=>el.open)
  if(d){if(d.id!=='busy')dismiss(d);return true}
+ if(selecting){toggleSelect(false);return true}
  if(!$('catalog').hidden){catalog(false);return true}
  return false
 }
@@ -312,7 +334,8 @@ function render(){
  const pending=items.reduce((n,r)=>n+Number(!r.ok),0)
  $('summary').textContent=pending?pending+' 件待确认':items.length+' 件'
  $('summary').className=pending?'pending':''
- $('priceBtn').disabled=$('batchWhite').disabled=!items.length
+ $('priceBtn').disabled=$('multi').disabled=!items.length
+ updateJobBar()
  if(!items.length){
   $('list').innerHTML=intro
   $('tabs').replaceChildren()
@@ -340,6 +363,7 @@ function paintCatalog(pending){
  list.className=compact?'compact':''
  const matches=items.filter(r=>(!filter||r.ok===(filter===2))&&
   (!q||r.v.join(' ').toLowerCase().includes(q)||(r.style||'').toLowerCase().includes(q)))
+ matchedRows=matches;if(selecting)syncSelection()
  const more=$('moreItems')
  function batch(start){
   const fragment=document.createDocumentFragment()
@@ -355,11 +379,17 @@ function paintCatalog(pending){
    card.lastChild.textContent=r.ok?'已确认':'待确认'
    if(r.ok)card.lastChild.className='done'
    card.tabIndex=0;card.setAttribute('role','button')
-   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();editItem(r)}}
-   card.onclick=()=>editItem(r)
+   card.dataset.id=r.id
+   markCard(card,r)
+   card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();card.click()}}
+   card.onclick=()=>{
+    if(!selecting)return editItem(r)
+    if(selectionIds.has(r.id))selectionIds.delete(r.id);else selectionIds.add(r.id)
+    markCard(card,r);syncSelection()
+   }
    fragment.append(card)
   }
-  list.append(fragment)
+  list.append(fragment);updateJobBar()
   more.hidden=visibleCount>=matches.length
   if(!more.hidden)more.textContent='显示更多（还有 '+(matches.length-visibleCount)+' 件）'
  }
@@ -369,7 +399,7 @@ function paintCatalog(pending){
  if(!matches.length)list.innerHTML='<p>没有匹配的商品</p>'
 }
 let savedProvider=!!(window.Phone&&Phone.remembered&&Phone.remembered(endpoint))
-let autoShot=false
+let autoShot=localStorage.autoWhite!=='off'
 function third(){return !!secret||savedProvider&&localStorage.aiMode==='third'}
 function official(){return !third()&&!['manual','third'].includes(localStorage.aiMode)}
 $('freeAI').onchange=()=>{if($('freeAI').checked)$('key').value=''}
@@ -378,13 +408,13 @@ $('forgetKey').onclick=()=>{
  if(!Phone.remember('',''))return alert('未能清除密钥，请重试')
  if(third())localStorage.aiMode='manual';savedProvider=false;secret='';$('key').value='';$('key').placeholder=''
  $('rememberKey').checked=false;$('forgetKey').hidden=true
- if(!official())autoShot=$('autoWhite').checked=false
+ if(!official())$('autoWhite').checked=false
  render()
 }
 function settings(){
  $('freeAI').checked=official()
  $('soundOn').checked=localStorage.shutter!=='off'
- $('autoWhite').checked=autoShot
+ $('autoWhite').checked=autoShot&&(official()||third())
  $('aiOptions').open=third()
  $('url').value=endpoint;$('model').value=modelId;$('key').value=secret
  $('key').placeholder=savedProvider?'已加密保存，输入可替换':'填写服务商密钥'
@@ -402,7 +432,7 @@ function configure(){
   return alert('请填写 HTTPS 地址和视觉模型名称。')
  }
  const useFree=$('freeAI').checked&&!k
- if($('autoWhite').checked&&!useFree&&((!k&&!reuse)||!u.endsWith('/chat/completions'))){
+ if($('autoWhite').checked&&!useFree&&(k||reuse)&&!u.endsWith('/chat/completions')){
   $('aiOptions').open=true
   return alert('请先填写 /chat/completions 接口和密钥。')
  }
@@ -415,7 +445,8 @@ function configure(){
  }
  localStorage.shutter=$('soundOn').checked?'on':'off'
  localStorage.aiMode=useFree?'free':(k||reuse?'third':'manual')
- autoShot=$('autoWhite').checked;secret=keep?'':k;$('key').value='';endpoint=localStorage.url=u;modelId=localStorage.model=m
+ if(useFree||k||reuse){autoShot=$('autoWhite').checked;localStorage.autoWhite=autoShot?'on':'off'}
+ secret=keep?'':k;$('key').value='';endpoint=localStorage.url=u;modelId=localStorage.model=m
  $('prefs').close();render()
 }
 function wait(t){$('progress').textContent=t;if(!$('busy').open)$('busy').showModal()}
@@ -442,7 +473,7 @@ function idle(t=''){
 }
 function problem(t){if(frameCount&&img&&$('busy').open){$('busy').close();manualMode('自动识别失败 '+t+'。可手动框选。');return}idle(String(t))}
 window.onunhandledrejection=e=>problem(String(e.reason))
-function pick(n){resetScan();added=0;$('notice').textContent='';wait('正在读取…');Phone.pick(n)}
+function pick(n,manual=false){resetScan();supplement=manual;skipped=added=0;$('notice').textContent='';wait('正在读取…');Phone.pick(n)}
 function receive(src){frameCount=1;idx=0;loadFrame(src)}
 function receiveVideo(id,index,count,src){
  if(videoId&&videoId!==id)return
@@ -457,7 +488,7 @@ async function loadFrame(src){
  const image=img=new Image();image.src=src
  try{await image.decode()}catch{if(img===image)idle('无法读取画面，请更换照片或视频。');return}
  if(img!==image)return
- if(!third()&&!official())return manualMode('')
+ if(supplement||(!third()&&!official()))return manualMode('')
  const url=src.startsWith('data:image/jpeg;')&&Math.max(img.width,img.height)<=1800?src:crop([0,0,img.width,img.height],1800)
  Phone.ai(official()?'':endpoint,secret,JSON.stringify({model:official()?'gpt-6-luna':modelId,messages:[{role:'user',content:[{type:'text',text:'逐件定位货架上所有可售商品。每个商品一个紧贴外轮廓的矩形，同款同色同规格仅取最清晰的一件。返回纯 JSON 数组，每项为 {"box":[左,上,右,下],"name":"中文品名","style":"根据外形自动填写具体款式，如绗缝手提包、格纹单肩包、翻盖链条包，不含颜色和品牌","category":"分类","color":"颜色","spec":"规格","material":"材质"}。坐标相对于整图宽高分别归一到0至1000。看不清的属性留空，规格材质仅按标签原文填写。'},{type:'image_url',image_url:{url}}]}]}))
 }
@@ -477,18 +508,26 @@ async function append(rows,flagDuplicates=true){
    }else seen.set(key,r.v[0])
   }
  }
+ if(frameCount&&autoShot&&official()&&window.Phone?.queuePhoto)rememberPhotos(rows,true)
  await storeAll(rows);items.unshift(...rows);added+=rows.length
 }
 async function answer(t){
  let arr=JSON.parse(t.slice(t.indexOf('['),t.lastIndexOf(']')+1)),rows=[]
  for(let d of arr){if(!Array.isArray(d.box))continue;let [x,y,r,b]=d.box.map((v,i)=>Math.min(1000,Math.max(0,v))*(i%2?img.height:img.width)/1000);if(r-x>8&&b-y>8)rows.push(make([x,y,r-x,b-y],d))}
  if(!rows.length)return manualMode('没找到商品，请手动框选。')
- await append(rows);advance()
+ const unique=await uniqueCrops(rows)
+ skipped+=rows.length-unique.length
+ await append(unique);advance()
 }
 function finishScan(){
  const fresh=items.slice(0,added)
- filter=0;$('query').value='';idle('新增 '+added+' 件，点击商品核对资料')
- if(autoShot&&fresh.length){single=null;art=true;generateWhite(fresh)}else if(fresh.length)prices()
+ const summary='新增 '+added+' 件'+(skipped?'，已跳过 '+skipped+' 件重复商品':'')
+ filter=0;$('query').value='';idle(summary)
+ if(!fresh.length&&skipped){prices();$('priceFeedback').textContent=summary+'。漏掉的商品可点补录。';return}
+ if(!fresh.length)return
+ prices();$('priceFeedback').textContent=summary+' · 点黄色格子填价'
+ if(autoShot&&official())enqueuePhotos(fresh,true)
+ else if(autoShot&&third()&&endpoint.endsWith('/chat/completions')){single=null;art=true;generateWhite(fresh)}
 }
 function advance(){
  $('manual').close()
@@ -584,7 +623,7 @@ async function dropItem(){
  const target=current
  if(!confirm('删除此商品和裁切图？'))return
  await savingPrice
- await storeAll([target],true);items=items.filter(r=>r!==target)
+ await storeAll([target],true);Phone.clearPhoto?.(String(target.id));delete queue[target.id];items=items.filter(r=>r!==target)
  $('notice').textContent='已删除 1 件商品'
  if(current===target)dismiss($('edit'))
  render()
@@ -594,9 +633,9 @@ function encode(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fr
 const jobs=new Map()
 let stopping=false
 function whiteDone(id,pic,error){let done=jobs.get(id);jobs.delete(id);if(done)done({pic,error})}
-const styledBag="Create a NEW high-end handbag campaign product photograph art-directed for a premium fashion boutique catalog, not a cutout of the snapshot. Use the central bag as design reference. Re-stage this bag in its most flattering hero pose. You have creative freedom to reconstruct cropped, obscured and blurry parts. If seen from the side, turn it toward camera and design a beautifully resolved plausible front consistent with the visible collection. Show the entire bag including handles with breathing space. Choose a confident near-frontal 3/4 angle, slightly above the bag, showing the face prominently and a hint of dimensional depth, level upright. For a symmetric quilted flap bag prefer a polished straight-on composition. Style it as new, gently filled with tissue, elegant full silhouette, precise seams, supple tactile grain. Arrange handles in graceful arches, if there is a strap or chain style it neatly in a relaxed deliberate curve close to the body. Artful large diffused key light from upper left, soft bounce and delicate rim lighting; rich true color, luscious textures, jewelry-like metal highlights. Bright pure white seamless studio with soft subtle grounded contact shadow and an immaculate white perimeter. Square 1:1 luxury e-commerce still life, 85mm lens, sharp edge to edge. Product fills about 80% of square. Keep signature shape, main color, pattern and characteristic hardware, no new branding, no added text or props, no other bags, no store shelves, no collage."
+const styledBag="Create an elegant, realistic e-commerce studio photograph of the exact central bag in the reference. Remove distractions and neighboring items. Recompose for a confident, flattering catalogue view using only visible features. Use soft directional studio light, crisp natural material texture, a pure white background and a delicate contact shadow. Center the entire product with balanced margins. Keep the actual color, proportions, silhouette, seams, straps, closures, hardware, patterns and markings faithful to the photograph. Never add a logo, lettering, accessories or features not clearly visible. Do not invent a new face of the product. No text overlays or props."
 const truePhoto="Edit this exact product photograph for a catalog. Isolate only the main product centered in the photo on a uniform pure white #FFFFFF seamless background. Remove shelves, adjacent items and distractions. Keep original angle, silhouette, color, dimensions, handles, seams, surface texture, exact hardware and visible markings unchanged. Do not invent details or new lettering, never turn a side view into a front view. Center the product with 10% whitespace, minimal contact shadow. No captions, borders or props."
-const styledOther="Create a premium commercial product hero photograph of only the main product from the reference. Reconstruct an appealing, complete, well-proportioned product, selecting the best frontal or three-quarter camera angle. Restore cropped edges, compose and style the item attractively as new. Retain the key design, color, texture, visible markings and characteristic details. Use subtle realistic shadow, large softbox, soft rim light, full rich colors, microtexture, pure white seamless background, square composition and ample padding. No props, new branding, captions, or other products."
+const styledOther="Create an elegant, realistic e-commerce studio photograph of the exact central product in the reference. Remove distractions and neighboring items. Recompose for a confident, flattering catalogue view using only visible features. Use soft directional studio light, crisp natural material texture, a pure white background and a delicate contact shadow. Center the entire product with balanced margins. Keep the actual color, proportions, silhouette, seams, straps, closures, hardware, patterns and markings faithful to the photograph. Never add a logo, lettering, accessories or features not clearly visible. Do not invent a new face of the product. No text overlays or props."
 let single=null,art=true
 function chooseLook(styled){
  art=styled
@@ -604,18 +643,21 @@ function chooseLook(styled){
  $('keep').setAttribute('aria-pressed',!styled)
  $('lookTip').textContent=styled?'重选展示角度，整理轮廓和配件，用柔光突出质感。画面外的细节可能由 AI 补全。':'尽量保留实拍角度与细节，去掉货架和杂物，换成白色背景。'
 }
-function studioRows(){return single?[single]:items.filter(r=>r.pic&&!r.white)}
-function openStudio(row=null){
+let studioSelection=null
+function studioRows(){return single?[single]:studioSelection||items.filter(r=>r.pic&&!r.white)}
+function openStudio(row=null,chosenRows=null){
+ studioSelection=chosenRows?.filter(r=>r.pic)||null
  single=row
  const rows=studioRows()
  if(!rows.length)return alert('没有待生成的截图。要重做，请打开单件商品。')
  $('samples').replaceChildren(...rows.slice(0,4).map(r=>{let i=document.createElement('img');i.src=r.pic;return i}))
- $('cost').textContent=rows.length+' 张 · '+(official()?'免费生成。':'按第三方服务商规则计费。')+(single?'原图保留。':'只生成缺少白底图的商品。')
+ $('cost').textContent=rows.length+' 张 · '+(official()?'免费生成。':'按第三方服务商规则计费。')+(single||studioSelection?'原图保留。':'只生成缺少白底图的商品。')
  $('startWhite').textContent=single&&single.white?'重新生成':'生成 '+rows.length+' 张'
  chooseLook(true)
  $('studio').showModal()
 }
 function showPair(r){
+ $('oneWhite').disabled=inFlight(r.id)
  $('whitePreview').hidden=$('compare').hidden=!r.white
  if(r.white)$('whitePreview').src=r.white
  $('oneWhite').hidden=!r.pic
@@ -638,6 +680,12 @@ async function generateWhite(fresh=null){
  if(!official()&&!endpoint.endsWith('/chat/completions'))return alert('请检查第三方 AI 地址。')
  $('studio').close()
  $('sheet').close();stopping=false
+ if(official()&&Phone.queuePhoto){
+  if(selecting)toggleSelect(false)
+  await enqueuePhotos(rows,art)
+  if(single){$('edit').close();if($('queuePanel').open)drawQueue()}
+  return
+ }
  let cursor=0,count=0,reason=''
  const stop=$('stopWhite');stop.hidden=false;stop.disabled=false;stop.textContent='停止后续任务'
  stop.onclick=()=>{stopping=true;stop.disabled=true;stop.textContent='等待已发送的图片'}
@@ -659,7 +707,7 @@ async function generateWhite(fresh=null){
  await Promise.all([worker(),worker(),worker()])
  stop.hidden=true
  if(single){$('busy').close();showPair(single);render();if(reason)alert('生成失败，原图已保留。'+reason);return}
- idle('已生成 '+count+' 张白底图，原图已保留。'+(reason||''));if(fresh&&!reason)prices()
+ idle('已生成 '+count+' 张白底图，原图已保留。'+(reason||''));if(fresh&&!reason&&!$('pricing').open)prices()
 }
 
 function styleName(r){
@@ -681,6 +729,7 @@ function queueEdit(r){
 }
 function prices(){
  if(!items.length)return
+ correcting=false;$('fixPrices').textContent='删除重复项';$('priceRows').classList.remove('correcting')
  const rows=$('priceRows'),table=document.createDocumentFragment()
  const feedback=$('priceFeedback')
  feedback.className=''
@@ -689,6 +738,10 @@ function prices(){
   const line=document.createElement('div')
   line.innerHTML='<img loading="lazy"><input type="text" inputmode="decimal" placeholder="填价格"><span></span><span></span>'
   const [image,price,style,color]=line.children
+  line.dataset.id=r.id
+  const remove=document.createElement('button')
+  remove.className='removeRow';remove.textContent='删除';remove.onclick=()=>deleteRows([r])
+  line.append(remove)
   image.alt=styleName(r)||'商品图片'
   if(r.white||r.pic)image.src=r.white||r.pic
   style.textContent=styleName(r);color.textContent=r.v[3]
@@ -720,7 +773,7 @@ function prices(){
  }
  rows.replaceChildren(table)
  $('pricing').onclose=()=>{if(!$('pricing').open){rows.replaceChildren();render()}}
- $('pricing').showModal();$('pricing').scrollTop=0
+ updateJobBar();$('pricing').showModal();$('pricing').scrollTop=0
 }
 // Keep ExcelJS out of the launch path. Imports and both exports share one load.
 let excelReady
@@ -751,6 +804,7 @@ async function addProductImage(sheet,row,col,src,size){
  sheet.addImage(id,{tl:corner(x,y),br:corner(x+width,y+height),editAs:'oneCell'})
 }
 async function priceBook(rows=items){
+ if(rows.some(r=>inFlight(r.id))&&!confirm('还有白底图正在生成。现在导出会使用已有图片，继续吗？'))return
  if(!rows.length)return alert('请先录入商品')
  await savingPrice
  wait('正在导出价格表…')

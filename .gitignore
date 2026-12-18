@@ -20,3 +20,5 @@
 **/*.jks
 **/.env*
 **/*.apk
+
+!/PhotoJobs.java

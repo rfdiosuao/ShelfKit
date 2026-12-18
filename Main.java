@@ -16,6 +16,11 @@ import java.util.concurrent.Executors;
 import javax.net.ssl.HttpsURLConnection;
 import org.json.*;
 public class Main extends Activity {
+ Shutter sound;
+ @Override public void onWindowFocusChanged(boolean focus){
+  super.onWindowFocusChanged(focus);
+  if(focus&&sound!=null)sound.focus();
+ }
  WebView w; Uri photo; File pending;
  boolean pageReady;
  Runnable deferredResult;
@@ -23,11 +28,11 @@ public class Main extends Activity {
  VideoReader video;
  int videoSerial;
  protected void onCreate(Bundle b){
-  super.onCreate(b);star=new StarKey(this);updates=new Updates.Client(this);
+  super.onCreate(b);sound=new Shutter(this);star=new StarKey(this);updates=new Updates.Client(this);
   if(b!=null){
    photo=b.getParcelable("capture");
    String name=b.getString("export");
-   if(name!=null)pending=new File(getCacheDir(),name);
+   if(name!=null&&name.matches("shelfkit-[0-9]+[.](xlsx|zip)"))pending=new File(getCacheDir(),name);
   }
   w=new WebView(this);w.setBackgroundColor(Color.TRANSPARENT);setContentView(w);
   // A bare WebView consumes alert() and cancels confirm() without showing them.
@@ -69,7 +74,7 @@ public class Main extends Activity {
       case "bag1.jpg":case "bag2.jpg":case "bag3.jpg":mime="image/jpeg";break;
       case "ui.woff2":mime="font/woff2";break;
       case "index.html":mime="text/html";break;
-      case "updates.js":case "excel.js":case "intro.js":mime="application/javascript";break;
+      case "goods.js":case "updates.js":case "excel.js":case "intro.js":mime="application/javascript";break;
       case "app.css":mime="text/css";break;
       case "camera.webp":case "sample.webp":mime="image/webp";break;
      }
@@ -91,7 +96,7 @@ public class Main extends Activity {
   if(pending!=null){pending.delete();pending=null;}
  }
  @Override protected void onDestroy(){
-  stopVideo();videoWorker.shutdown();Shutter.release();
+  stopVideo();videoWorker.shutdown();sound.release();
   if(isFinishing())discardExport();
   w.removeJavascriptInterface("Phone");
   if(w.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)w.getParent()).removeView(w);
@@ -111,6 +116,11 @@ public class Main extends Activity {
 
  }
  class Bridge {
+  @JavascriptInterface public boolean queuePhoto(String id,String style,String pic){return PhotoJobs.add(Main.this,id,style,pic);}
+  @JavascriptInterface public boolean runPhotos(){return PhotoJobs.schedule(Main.this);}
+  @JavascriptInterface public String photoState(){return PhotoJobs.status(Main.this);}
+  @JavascriptInterface public String photoResult(String id){return PhotoJobs.result(Main.this,id);}
+  @JavascriptInterface public void clearPhoto(String id){PhotoJobs.clear(Main.this,id);}
   @JavascriptInterface public boolean remembered(String url){return star.remembered(url);}
   @JavascriptInterface public boolean remember(String url,String key){return star.remember(url,key);}
   @JavascriptInterface public String version(){return updates.installed.versionName;}
@@ -127,7 +137,8 @@ public class Main extends Activity {
     }
    });
   }
-  @JavascriptInterface public void shutter(){runOnUiThread(()->Shutter.play(Main.this));}
+  @JavascriptInterface public void shutter(){runOnUiThread(()->sound.play(false));}
+  @JavascriptInterface public void audition(){runOnUiThread(()->sound.play(true));}
   @JavascriptInterface public void nextFrame(int token,int index){runOnUiThread(()->{if(video!=null&&video.id==token)video.request(index);});}
   @JavascriptInterface public void stopVideo(int token){runOnUiThread(()->{if(video!=null&&video.id==token)Main.this.stopVideo();});}
   @JavascriptInterface public void pick(int n){runOnUiThread(()->{try{
@@ -141,16 +152,19 @@ public class Main extends Activity {
     i=new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT,photo).addFlags(3);
    }
    if(n==6)i=new Intent(MediaStore.ACTION_VIDEO_CAPTURE).putExtra(MediaStore.EXTRA_DURATION_LIMIT,20);
-   if(n==5)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,"扫货册-"+System.currentTimeMillis()+".xlsx");
+   boolean zip=n==5&&pending!=null&&pending.getName().endsWith(".zip");
+   if(n==5)i=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(zip?"application/zip":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").putExtra(Intent.EXTRA_TITLE,"扫货册-"+System.currentTimeMillis()+(zip?".zip":".xlsx"));
    startActivityForResult(i,n);
   }catch(Exception e){if(n==5)discardExport();fail(e);}});}
-  @JavascriptInterface public void save(String data){
+  @JavascriptInterface public void save(String data){saveData(data,".xlsx");}
+  @JavascriptInterface public void saveZip(String data){saveData(data,".zip");}
+  void saveData(String data,String suffix){
    // The system document picker can outlive this activity or its entire process.
    // Decode on a worker and release the large JS string before waiting for it.
    new Thread(()->{
     File cache=null;
     try{
-     cache=File.createTempFile("shelfkit-", ".xlsx",getCacheDir());
+     cache=File.createTempFile("shelfkit-", suffix,getCacheDir());
      try(OutputStream out=new FileOutputStream(cache)){
       for(int i=0;i<data.length();i+=65536)
        out.write(Base64.decode(data.substring(i,Math.min(i+65536,data.length())),Base64.DEFAULT));
@@ -165,6 +179,41 @@ public class Main extends Activity {
      fail(e);
     }
    }).start();
+  }
+  private final java.util.ArrayList<Uri> attachments=new java.util.ArrayList<>();
+  @JavascriptInterface public synchronized boolean stageImage(String data,boolean first){
+   try{
+    File dir=new File(getCacheDir(),"shared");
+    if(!dir.isDirectory()&&!dir.mkdir())return false;
+    if(first){
+     attachments.clear();
+     File[] files=dir.listFiles();
+     if(files!=null)for(File f:files)if(f.lastModified()<System.currentTimeMillis()-86400000L)f.delete();
+    }
+    if(data.length()>24000000||attachments.size()>=100)return false;
+    byte[] bytes=Base64.decode(data.substring(data.indexOf(',')+1),Base64.DEFAULT);
+    File f=new File(dir,java.util.UUID.randomUUID()+".jpg");
+    try(FileOutputStream out=new FileOutputStream(f)){out.write(bytes);}
+    attachments.add(Updates.imageUri(Main.this,f.getName()));
+    return true;
+   }catch(Exception e){return false;}
+  }
+  @JavascriptInterface public synchronized void shareImages(){
+   java.util.ArrayList<Uri> pics=new java.util.ArrayList<>(attachments);
+   attachments.clear();
+   runOnUiThread(()->{
+    try{
+     Intent send=new Intent(pics.size()==1?Intent.ACTION_SEND:Intent.ACTION_SEND_MULTIPLE);
+     send.setType("image/jpeg").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+     if(pics.size()==1)send.putExtra(Intent.EXTRA_STREAM,pics.get(0));
+     else send.putParcelableArrayListExtra(Intent.EXTRA_STREAM,pics);
+     ClipData clip=ClipData.newRawUri("商品图",pics.get(0));
+     for(int i=1;i<pics.size();i++)clip.addItem(new ClipData.Item(pics.get(i)));
+     send.setClipData(clip);
+     startActivity(Intent.createChooser(send,"分享商品图"));
+     call("idle()");
+    }catch(Exception e){call("idle('暂时无法打开分享面板')");}
+   });
   }
   void sendPicture(HttpsURLConnection c,String src,String style)throws Exception{
    byte[] data=Base64.decode(src.substring(src.indexOf(',')+1),0);
@@ -237,18 +286,18 @@ public class Main extends Activity {
    }).start();
   }
  }
- byte[] read(InputStream in)throws Exception{
+ static byte[] read(InputStream in)throws Exception{
   try(InputStream i=in;ByteArrayOutputStream o=new ByteArrayOutputStream()){
    byte[] buf=new byte[32768];int k;while((k=i.read(buf))!=-1){o.write(buf,0,k);if(o.size()>24000000)throw new IOException("文件超过 24 MB");}return o.toByteArray();
   }
  }
- void resize(ImageDecoder decoder,ImageDecoder.ImageInfo info,int limit){
+ static void resize(ImageDecoder decoder,ImageDecoder.ImageInfo info,int limit){
   int x=info.getSize().getWidth(),y=info.getSize().getHeight();
   double f=Math.min(1,limit/(double)Math.max(x,y));
   decoder.setTargetSize(Math.max(1,(int)(x*f)),Math.max(1,(int)(y*f)));
   decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
  }
- String jpeg(Bitmap b,int quality)throws IOException{
+ static String jpeg(Bitmap b,int quality)throws IOException{
   ByteArrayOutputStream bytes=new ByteArrayOutputStream();
   try(Base64OutputStream encoded=new Base64OutputStream(bytes,Base64.NO_WRAP)){
    if(!b.compress(Bitmap.CompressFormat.JPEG,quality,encoded))throw new IOException("图片编码失败");
@@ -338,7 +387,7 @@ public class Main extends Activity {
      byte[] chunk=new byte[65536];
      for(int len;(len=in.read(chunk))!=-1;)o.write(chunk,0,len);
     }
-    call("idle('已保存 Excel')");
+    call(book.getName().endsWith(".zip")?"idle('已保存建站资料包')":"idle('已保存 Excel')");
    }
    else if(n==4)call("importBook('"+Base64.encodeToString(read(getContentResolver().openInputStream(u)),2)+"')");
    else{
